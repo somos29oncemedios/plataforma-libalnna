@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/app/supabase';
 import { toPng } from 'html-to-image';
-import { obtenerLimiteClasificados } from '@/lib/categorias';
+import { obtenerLimiteClasificados, aplicarAjustesPosiciones } from '@/lib/categorias';
 
 export default function GeneradorGraficas() {
   // Pestaña activa: 'calendario' o 'posiciones'
@@ -200,7 +200,7 @@ export default function GeneradorGraficas() {
       return b.pf - a.pf;
     });
 
-    setTablaPosiciones(tabla);
+    setTablaPosiciones(aplicarAjustesPosiciones(categoria, tabla));
     setCargandoPosiciones(false);
   };
 

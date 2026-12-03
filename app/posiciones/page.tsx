@@ -2,7 +2,7 @@
 
 import { useState, useEffect, Fragment } from "react";
 import { supabase } from "../supabase"; 
-import { obtenerLimiteClasificados, obtenerNombreFaseClasificacion } from "@/lib/categorias"; 
+import { obtenerLimiteClasificados, obtenerNombreFaseClasificacion, aplicarAjustesPosiciones } from "@/lib/categorias"; 
 
 export default function TablaPosiciones() {
   const categorias = ["U8", "U10", "U12", "U14", "U16 Femenino", "U16 Masculino", "U18", "U20"];
@@ -148,7 +148,7 @@ export default function TablaPosiciones() {
           return b.pf - a.pf;
         });
 
-      setPosiciones(tabla);
+      setPosiciones(aplicarAjustesPosiciones(categoriaActiva, tabla));
       setCargando(false);
     };
 

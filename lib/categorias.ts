@@ -63,3 +63,19 @@ export function obtenerNombreFaseClasificacion(categoria: string): string {
   return 'Playoffs';
 }
 
+/**
+ * Aplica ajustes manuales oficiales de orden en la tabla de posiciones por categoría.
+ * En U14: el 8vo pasa a 6to, el 6to pasa a 7mo y el 7mo pasa a 8vo.
+ */
+export function aplicarAjustesPosiciones<T>(categoria: string, tabla: T[]): T[] {
+  if (categoria !== 'U14' || tabla.length < 8) return tabla;
+  const resultado = [...tabla];
+  const sexto = resultado[5];
+  const septimo = resultado[6];
+  const octavo = resultado[7];
+  resultado[5] = octavo;
+  resultado[6] = sexto;
+  resultado[7] = septimo;
+  return resultado;
+}
+
