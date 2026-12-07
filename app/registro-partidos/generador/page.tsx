@@ -813,6 +813,11 @@ export default function GeneradorGraficas() {
                           <span className={`text-black font-black whitespace-nowrap ${isLongCat ? 'text-[36px] -mt-2' : 'text-[65px]'} leading-none tracking-wide`} style={{ fontFamily: '"Impact", sans-serif' }}>
                             <span className="text-[#E91B58]">{catCorta.charAt(0)}</span>{catCorta.slice(1)}
                           </span>
+                          {p.fase_torneo === 'Cuartos de Final' && (
+                            <span className="mt-1 bg-amber-400 text-slate-950 font-black text-[13px] px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-sm whitespace-nowrap border border-amber-500">
+                              🏆 4TOS FINAL
+                            </span>
+                          )}
                         </div>
                         
                         <div className="flex items-center justify-end gap-4 w-[40%] h-full text-right">

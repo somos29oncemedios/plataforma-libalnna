@@ -783,10 +783,25 @@ export default function PanelEmparejamientos() {
                                 ) : (
                                   /* MODO VISTA NORMAL */
                                   <>
-                                    <div className="bg-gray-50 px-3 py-2 md:px-6 md:py-3 border-b border-gray-200 flex justify-between items-center text-center sm:text-left">
-                                      <span className="font-black text-blue-600 text-[11px] md:text-sm tracking-wide shrink-0">
-                                        ⏱️ {formatearHora(partido.hora)}
-                                      </span>
+                                    <div className={`px-3 py-2 md:px-6 md:py-3 border-b flex justify-between items-center text-center sm:text-left ${
+                                      partido.fase_torneo === 'Cuartos de Final'
+                                        ? 'bg-amber-50 border-amber-200'
+                                        : 'bg-gray-50 border-gray-200'
+                                    }`}>
+                                      <div className="flex items-center gap-2 flex-wrap">
+                                        <span className="font-black text-blue-600 text-[11px] md:text-sm tracking-wide shrink-0">
+                                          ⏱️ {formatearHora(partido.hora)}
+                                        </span>
+                                        {partido.fase_torneo && partido.fase_torneo !== 'Temporada Regular' && (
+                                          <span className={`font-black text-[9px] md:text-[11px] px-2.5 py-0.5 rounded-full uppercase tracking-wide shadow-sm border ${
+                                            partido.fase_torneo === 'Cuartos de Final'
+                                              ? 'bg-amber-400 text-amber-950 border-amber-500'
+                                              : 'bg-indigo-100 text-indigo-800 border-indigo-200'
+                                          }`}>
+                                            {partido.fase_torneo === 'Cuartos de Final' ? '🏆 Cuartos de Final' : `⭐ ${partido.fase_torneo}`}
+                                          </span>
+                                        )}
+                                      </div>
                                       
                                       <div className="flex gap-2 items-center justify-end flex-wrap">
                                         {partido.estado === 'suspendido' ? (
@@ -890,8 +905,19 @@ export default function PanelEmparejamientos() {
                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                             {partidosSede.map((partido: any) => (
                               <div key={partido.id} className="bg-gray-100 border border-gray-300 rounded-xl p-4 flex flex-col gap-3">
-                                <div className="flex justify-between items-center border-b border-gray-300 pb-2">
-                                  <span className="font-bold text-[10px] bg-gray-200 text-gray-700 px-2 py-0.5 rounded">{formatearHora(partido.hora)}</span>
+                                <div className="flex justify-between items-center border-b border-gray-300 pb-2 gap-1 flex-wrap">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="font-bold text-[10px] bg-gray-200 text-gray-700 px-2 py-0.5 rounded">{formatearHora(partido.hora)}</span>
+                                    {partido.fase_torneo && partido.fase_torneo !== 'Temporada Regular' && (
+                                      <span className={`font-black text-[9px] px-2 py-0.5 rounded uppercase ${
+                                        partido.fase_torneo === 'Cuartos de Final'
+                                          ? 'bg-amber-400 text-amber-950'
+                                          : 'bg-indigo-100 text-indigo-800'
+                                      }`}>
+                                        {partido.fase_torneo === 'Cuartos de Final' ? '🏆 4tos Final' : partido.fase_torneo}
+                                      </span>
+                                    )}
+                                  </div>
                                   {partido.tipo_cierre === 'forfeit_local' || partido.tipo_cierre === 'forfeit_visitante' ? (
                                     <span className="font-black text-[9px] bg-red-200 text-red-900 px-2 py-0.5 rounded uppercase">W.O. / Forfeit</span>
                                   ) : partido.tipo_cierre === 'doble_forfeit' ? (

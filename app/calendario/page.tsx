@@ -174,16 +174,34 @@ export default function Calendario() {
                   {/* Partidos de esa Sede */}
                   <div className="flex flex-col gap-3 md:gap-6 mt-1">
                     {partidosDeSede.map((partido: any) => (
-                      <div key={partido.id} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow">
+                      <div key={partido.id} className={`bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow ${
+                        partido.fase_torneo === 'Cuartos de Final'
+                          ? 'border-2 border-amber-400'
+                          : 'border border-gray-200'
+                      }`}>
                         
-                        <div className="bg-gray-50 px-3 py-2 md:px-6 md:py-3 border-b border-gray-200 flex flex-col sm:flex-row justify-between items-center gap-1 text-center sm:text-left">
+                        <div className={`px-3 py-2 md:px-6 md:py-3 border-b flex flex-col sm:flex-row justify-between items-center gap-1 text-center sm:text-left ${
+                          partido.fase_torneo === 'Cuartos de Final'
+                            ? 'bg-amber-50 border-amber-200'
+                            : 'bg-gray-50 border-gray-200'
+                        }`}>
                           <span className="font-black text-blue-600 text-[11px] md:text-sm tracking-wide">
                             ⏱️ {formatearHora(partido.hora)}
                           </span>
-                          <span className="text-[9px] md:text-xs font-semibold text-gray-500 flex flex-wrap justify-center sm:justify-end items-center gap-1 uppercase tracking-wider">
+                          <span className="text-[9px] md:text-xs font-semibold text-gray-500 flex flex-wrap justify-center sm:justify-end items-center gap-1.5 uppercase tracking-wider">
                             <span className="text-blue-600 font-bold">{partido.categoria}</span> 
                             <span className="hidden sm:inline">•</span> 
-                            <span>{partido.fase_torneo}</span>
+                            {partido.fase_torneo === 'Cuartos de Final' ? (
+                              <span className="bg-amber-400 text-amber-950 font-black px-2.5 py-0.5 rounded-full border border-amber-500 shadow-sm">
+                                🏆 Cuartos de Final
+                              </span>
+                            ) : partido.fase_torneo && partido.fase_torneo !== 'Temporada Regular' ? (
+                              <span className="bg-indigo-100 text-indigo-800 font-black px-2.5 py-0.5 rounded-full border border-indigo-200">
+                                ⭐ {partido.fase_torneo}
+                              </span>
+                            ) : (
+                              <span>{partido.fase_torneo}</span>
+                            )}
                           </span>
                         </div>
 
