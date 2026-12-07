@@ -65,10 +65,20 @@ export function obtenerNombreFaseClasificacion(categoria: string): string {
 
 /**
  * Aplica ajustes manuales oficiales de orden en la tabla de posiciones por categoría.
+ * - En U10: el 6to pasa a 7mo y el 7mo pasa a 6to.
  * - En U12: el 9no pasa a 8vo y el 8vo pasa a 9no (desempate directo Warriors vs Panteras).
  * - En U14: el 8vo pasa a 6to, el 6to pasa a 7mo y el 7mo pasa a 8vo.
  */
 export function aplicarAjustesPosiciones<T>(categoria: string, tabla: T[]): T[] {
+  if (categoria === 'U10' && tabla.length >= 7) {
+    const resultado = [...tabla];
+    const sexto = resultado[5];
+    const septimo = resultado[6];
+    resultado[5] = septimo;
+    resultado[6] = sexto;
+    return resultado;
+  }
+
   if (categoria === 'U12' && tabla.length >= 9) {
     const resultado = [...tabla];
     const octavo = resultado[7];
