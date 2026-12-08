@@ -130,7 +130,16 @@ export default function PanelDeControl() {
             <div className="w-16 h-16 bg-pink-100 text-pink-600 rounded-full flex items-center justify-center text-3xl group-hover:bg-pink-600 group-hover:text-white transition-colors">📸</div>
             <div>
               <h2 className="text-2xl font-black text-gray-900 uppercase">Gráficas IG</h2>
-              <p className="text-gray-500 font-medium">Exportar calendarios para Instagram.</p>
+              <p className="text-gray-500 font-medium">Exportar calendarios, tablas y llaves para Instagram.</p>
+            </div>
+          </Link>
+
+          {/* Llave de Playoffs (Solo Admin) */}
+          <Link href="/panel/playoffs" className="bg-white border-2 border-gray-200 rounded-2xl p-8 hover:border-amber-500 hover:shadow-xl transition-all group flex items-center gap-6">
+            <div className="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center text-3xl group-hover:bg-amber-500 group-hover:text-white transition-colors">🏆</div>
+            <div>
+              <h2 className="text-2xl font-black text-gray-900 uppercase">Llave Playoffs</h2>
+              <p className="text-gray-500 font-medium">Cruces de Cuartos, Semis y Final (U10, U12, U14).</p>
             </div>
           </Link>
 

@@ -208,12 +208,20 @@ export default function PlayoffsPage() {
           </p>
         </div>
 
-        <a
-          href="/registro-partidos/generador"
-          className="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-black text-white font-black text-xs uppercase tracking-wider px-4 py-2.5 rounded-xl shadow-sm transition-colors self-start md:self-auto"
-        >
-          <span>🎨</span> Descargar Gráfica Instagram
-        </a>
+        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+          <a
+            href="/panel"
+            className="inline-flex items-center justify-center gap-2 bg-gray-200 hover:bg-gray-300 text-gray-800 font-black text-xs uppercase tracking-wider px-4 py-2.5 rounded-xl transition-colors"
+          >
+            ← Volver al Panel
+          </a>
+          <a
+            href="/registro-partidos/generador"
+            className="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-black text-white font-black text-xs uppercase tracking-wider px-4 py-2.5 rounded-xl shadow-sm transition-colors"
+          >
+            <span>🎨</span> Descargar Gráfica Instagram
+          </a>
+        </div>
       </div>
 
       {/* Selector de Categorías */}
