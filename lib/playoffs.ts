@@ -208,25 +208,25 @@ export async function cargarLlavePlayoffs(categoria: string): Promise<LlavePlayo
   );
   const partidosFinal = todosPartidos.filter((p) => p.fase_torneo === 'Final');
 
-  const qf1 = construirCruce('Cuarto 1 • 1° vs 8°', top8[0] || null, top8[7] || null, 'Posición 1°', 'Posición 8°', partidosCuartos);
-  const qf2 = construirCruce('Cuarto 2 • 4° vs 5°', top8[3] || null, top8[4] || null, 'Posición 4°', 'Posición 5°', partidosCuartos);
-  const qf3 = construirCruce('Cuarto 3 • 2° vs 7°', top8[1] || null, top8[6] || null, 'Posición 2°', 'Posición 7°', partidosCuartos);
-  const qf4 = construirCruce('Cuarto 4 • 3° vs 6°', top8[2] || null, top8[5] || null, 'Posición 3°', 'Posición 6°', partidosCuartos);
+  const qf1 = construirCruce('Cuarto 1', top8[0] || null, top8[7] || null, 'Por definir', 'Por definir', partidosCuartos);
+  const qf2 = construirCruce('Cuarto 2', top8[3] || null, top8[4] || null, 'Por definir', 'Por definir', partidosCuartos);
+  const qf3 = construirCruce('Cuarto 3', top8[1] || null, top8[6] || null, 'Por definir', 'Por definir', partidosCuartos);
+  const qf4 = construirCruce('Cuarto 4', top8[2] || null, top8[5] || null, 'Por definir', 'Por definir', partidosCuartos);
 
   const sf1 = construirCruce(
     'Semifinal 1',
     qf1.ganador,
     qf2.ganador,
-    'Ganador 1° vs 8°',
-    'Ganador 4° vs 5°',
+    'Ganador Cuarto 1',
+    'Ganador Cuarto 2',
     partidosSemis
   );
   const sf2 = construirCruce(
     'Semifinal 2',
     qf3.ganador,
     qf4.ganador,
-    'Ganador 2° vs 7°',
-    'Ganador 3° vs 6°',
+    'Ganador Cuarto 3',
+    'Ganador Cuarto 4',
     partidosSemis
   );
 

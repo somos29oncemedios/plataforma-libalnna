@@ -22,24 +22,10 @@ function FilaEquipoGrafica({
         compacto ? 'py-2' : 'py-2.5'
       } ${esGanador ? 'bg-emerald-50' : 'bg-white'}`}
     >
-      <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex items-center gap-3 min-w-0">
         <div
           className={`${
-            compacto ? 'w-7 h-7 text-[15px]' : 'w-8 h-8 text-[17px]'
-          } rounded-lg font-black flex items-center justify-center shrink-0 ${
-            equipo
-              ? esGanador
-                ? 'bg-emerald-600 text-white'
-                : 'bg-slate-900 text-white'
-              : 'bg-slate-200 text-slate-500'
-          }`}
-        >
-          {equipo ? equipo.seed : '?'}
-        </div>
-
-        <div
-          className={`${
-            compacto ? 'w-8 h-8' : 'w-10 h-10'
+            compacto ? 'w-9 h-9' : 'w-11 h-11'
           } rounded-full bg-white border border-gray-200 flex items-center justify-center overflow-hidden shrink-0 p-0.5`}
         >
           {equipo?.logo_url ? (
