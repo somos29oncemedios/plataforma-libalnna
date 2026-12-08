@@ -264,15 +264,76 @@ export default function GeneradorGraficas() {
     return `${horaNum}:${m} ${ampm}`;
   };
 
+  const convertirUrlADataUrl = async (url: string): Promise<string | null> => {
+    try {
+      const res = await fetch(url, { mode: 'cors' });
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      return await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    } catch {
+      return null;
+    }
+  };
+
+  const exportarElementoAPng = async (el: HTMLElement): Promise<string> => {
+    const imgs = Array.from(el.querySelectorAll('img'));
+    const originales: Array<{ img: HTMLImageElement; src: string }> = [];
+
+    await Promise.all(
+      imgs.map(async (img) => {
+        const srcActual = img.getAttribute('src') || '';
+        if (!srcActual || srcActual.startsWith('data:')) {
+          if (!img.complete) {
+            await new Promise((r) => {
+              img.onload = r;
+              img.onerror = r;
+            });
+          }
+          return;
+        }
+        const dataUrl = await convertirUrlADataUrl(srcActual);
+        if (dataUrl) {
+          originales.push({ img, src: srcActual });
+          img.src = dataUrl;
+          try {
+            await img.decode();
+          } catch {
+            // Ignorar si el navegador no soporta decode en dataUrl
+          }
+        } else if (!img.complete) {
+          await new Promise((r) => {
+            img.onload = r;
+            img.onerror = r;
+          });
+        }
+      })
+    );
+
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    try {
+      return await toPng(el, {
+        cacheBust: false,
+        quality: 1,
+        pixelRatio: 1,
+      });
+    } finally {
+      originales.forEach(({ img, src }) => {
+        img.src = src;
+      });
+    }
+  };
+
   const descargarImagenCalendario = async () => {
     if (graficaRef.current === null) return;
     setGenerando(true);
     try {
-      const dataUrl = await toPng(graficaRef.current, { 
-        cacheBust: true,
-        quality: 1,
-        pixelRatio: 1
-      });
+      const dataUrl = await exportarElementoAPng(graficaRef.current);
       const link = document.createElement('a');
       link.download = `Juegos_${sedeSeleccionada}_${fechaSeleccionada}.png`;
       link.href = dataUrl;
@@ -335,11 +396,7 @@ export default function GeneradorGraficas() {
     setGenerando(true);
     try {
       const parteNum = parteForzada !== undefined ? parteForzada : (esModoDosPartes ? partePosiciones : undefined);
-      const dataUrl = await toPng(graficaPosicionesRef.current, { 
-        cacheBust: true,
-        quality: 1,
-        pixelRatio: 1
-      });
+      const dataUrl = await exportarElementoAPng(graficaPosicionesRef.current);
       const link = document.createElement('a');
       const nombreCat = categoriaPosiciones.replace(/\s+/g, '_');
       const sufijoParte = parteNum !== undefined ? `_Parte_${parteNum}_de_2` : '';
@@ -362,11 +419,7 @@ export default function GeneradorGraficas() {
       setPartePosiciones(1);
       await new Promise(r => setTimeout(r, 450));
       
-      const dataUrl1 = await toPng(graficaPosicionesRef.current, { 
-        cacheBust: true,
-        quality: 1,
-        pixelRatio: 1
-      });
+      const dataUrl1 = await exportarElementoAPng(graficaPosicionesRef.current);
       const link1 = document.createElement('a');
       const nombreCat = categoriaPosiciones.replace(/\s+/g, '_');
       link1.download = `Tabla_Posiciones_${nombreCat}_Parte_1_de_2_${formatoPosiciones}.png`;
@@ -377,11 +430,7 @@ export default function GeneradorGraficas() {
       setPartePosiciones(2);
       await new Promise(r => setTimeout(r, 550));
 
-      const dataUrl2 = await toPng(graficaPosicionesRef.current, { 
-        cacheBust: true,
-        quality: 1,
-        pixelRatio: 1
-      });
+      const dataUrl2 = await exportarElementoAPng(graficaPosicionesRef.current);
       const link2 = document.createElement('a');
       link2.download = `Tabla_Posiciones_${nombreCat}_Parte_2_de_2_${formatoPosiciones}.png`;
       link2.href = dataUrl2;
@@ -399,11 +448,7 @@ export default function GeneradorGraficas() {
     if (graficaPlayoffsRef.current === null) return;
     setGenerando(true);
     try {
-      const dataUrl = await toPng(graficaPlayoffsRef.current, {
-        cacheBust: true,
-        quality: 1,
-        pixelRatio: 1,
-      });
+      const dataUrl = await exportarElementoAPng(graficaPlayoffsRef.current);
       const link = document.createElement('a');
       link.download = `Llave_Playoffs_${categoriaPlayoffs}_${formatoPlayoffs}.png`;
       link.href = dataUrl;
@@ -951,7 +996,7 @@ export default function GeneradorGraficas() {
                           <div className="w-[145px] h-[145px] -ml-[30px] shrink-0 bg-white rounded-full p-2 shadow-sm flex items-center justify-center">
                             {p.local?.logo_url ? (
                               <img 
-                                src={`${p.local.logo_url}?t=${Date.now()}`} 
+                                src={p.local.logo_url} 
                                 crossOrigin="anonymous" 
                                 alt={p.local.nombre} 
                                 className="w-full h-full object-contain"
@@ -979,7 +1024,7 @@ export default function GeneradorGraficas() {
                           <div className="w-[145px] h-[145px] -mr-[30px] shrink-0 bg-white rounded-full p-2 shadow-sm flex items-center justify-center">
                             {p.visitante?.logo_url ? (
                               <img 
-                                src={`${p.visitante.logo_url}?t=${Date.now()}`} 
+                                src={p.visitante.logo_url} 
                                 crossOrigin="anonymous" 
                                 alt={p.visitante.nombre} 
                                 className="w-full h-full object-contain"
@@ -1143,7 +1188,7 @@ export default function GeneradorGraficas() {
                                 <div className="w-14 h-14 bg-white rounded-full p-1 border-2 border-gray-200 shadow-sm shrink-0 flex items-center justify-center overflow-hidden">
                                   {eq.logo_url ? (
                                     <img 
-                                      src={`${eq.logo_url}?t=${Date.now()}`}
+                                      src={eq.logo_url}
                                       crossOrigin="anonymous"
                                       alt={eq.nombre}
                                       className="w-full h-full object-contain"

@@ -44,7 +44,7 @@ function FilaEquipoGrafica({
         >
           {equipo?.logo_url ? (
             <img
-              src={`${equipo.logo_url}?t=${Date.now()}`}
+              src={equipo.logo_url}
               crossOrigin="anonymous"
               alt={equipo.nombre}
               className="w-full h-full object-contain"
