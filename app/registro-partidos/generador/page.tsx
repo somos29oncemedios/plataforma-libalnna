@@ -4,10 +4,12 @@ import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/app/supabase';
 import { toPng } from 'html-to-image';
 import { obtenerLimiteClasificados, aplicarAjustesPosiciones } from '@/lib/categorias';
+import { cargarLlavePlayoffs, LlavePlayoffs } from '@/lib/playoffs';
+import GraficaLlavePlayoffs from '@/components/GraficaLlavePlayoffs';
 
 export default function GeneradorGraficas() {
-  // Pestaña activa: 'calendario' o 'posiciones'
-  const [modo, setModo] = useState<'calendario' | 'posiciones'>('posiciones');
+  // Pestaña activa: 'calendario', 'posiciones' o 'playoffs'
+  const [modo, setModo] = useState<'calendario' | 'posiciones' | 'playoffs'>('posiciones');
 
   // ==========================================
   // ESTADOS DEL MODO CALENDARIO DE PARTIDOS
@@ -38,9 +40,31 @@ export default function GeneradorGraficas() {
   const [cortePersonalizado, setCortePersonalizado] = useState<number | null>(null);
   const graficaPosicionesRef = useRef<HTMLDivElement>(null);
 
+  // ==========================================
+  // ESTADOS DEL MODO LLAVE DE PLAYOFFS
+  // ==========================================
+  const CATEGORIAS_PLAYOFF = ['U10', 'U12', 'U14'];
+  const [categoriaPlayoffs, setCategoriaPlayoffs] = useState('U10');
+  const [formatoPlayoffs, setFormatoPlayoffs] = useState<'1080x1920' | '1080x1440'>('1080x1920');
+  const [fondoPlayoffs, setFondoPlayoffs] = useState<string>('dark_premium');
+  const [tituloPlayoffs, setTituloPlayoffs] = useState('PLAYOFFS 2026-2');
+  const [llavePlayoffs, setLlavePlayoffs] = useState<LlavePlayoffs | null>(null);
+  const [cargandoPlayoffs, setCargandoPlayoffs] = useState(false);
+  const graficaPlayoffsRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     cargarPartidos();
   }, []);
+
+  useEffect(() => {
+    if (modo === 'playoffs') {
+      setCargandoPlayoffs(true);
+      cargarLlavePlayoffs(categoriaPlayoffs).then((data) => {
+        setLlavePlayoffs(data);
+        setCargandoPlayoffs(false);
+      });
+    }
+  }, [modo, categoriaPlayoffs]);
 
   useEffect(() => {
     if (modo === 'posiciones') {
@@ -371,6 +395,27 @@ export default function GeneradorGraficas() {
     }
   };
 
+  const descargarImagenPlayoffs = async () => {
+    if (graficaPlayoffsRef.current === null) return;
+    setGenerando(true);
+    try {
+      const dataUrl = await toPng(graficaPlayoffsRef.current, {
+        cacheBust: true,
+        quality: 1,
+        pixelRatio: 1,
+      });
+      const link = document.createElement('a');
+      link.download = `Llave_Playoffs_${categoriaPlayoffs}_${formatoPlayoffs}.png`;
+      link.href = dataUrl;
+      link.click();
+    } catch (err) {
+      console.error('Error al generar la gráfica de playoffs', err);
+      alert('Hubo un error al generar la gráfica de playoffs.');
+    } finally {
+      setGenerando(false);
+    }
+  };
+
   const sedesDisponibles = Array.from(new Set(partidos.filter(p => p.fecha === fechaSeleccionada).map(p => p.lugar).filter(Boolean))) as string[];
   const partidosAMostrar = partidos.filter(p => p.fecha === fechaSeleccionada && p.lugar === sedeSeleccionada);
 
@@ -415,6 +460,16 @@ export default function GeneradorGraficas() {
             }`}
           >
             <span>🏆</span> Tabla de Posiciones
+          </button>
+          <button
+            onClick={() => setModo('playoffs')}
+            className={`flex-1 py-3 px-4 rounded-xl font-black text-xs md:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
+              modo === 'playoffs'
+                ? 'bg-amber-500 text-slate-950 shadow-md'
+                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+            }`}
+          >
+            <span>🔥</span> Llave de Playoffs
           </button>
         </div>
       </div>
@@ -492,7 +547,7 @@ export default function GeneradorGraficas() {
                 </div>
               )}
             </>
-          ) : (
+          ) : modo === 'posiciones' ? (
             /* CONTROLES PARA TABLA DE POSICIONES */
             <>
               <h2 className="text-lg font-black text-gray-900 mb-4 uppercase border-b pb-2 flex items-center justify-between">
@@ -737,6 +792,103 @@ export default function GeneradorGraficas() {
 
               </div>
             </>
+          ) : (
+            /* CONTROLES PARA LLAVE DE PLAYOFFS */
+            <>
+              <h2 className="text-xl font-black text-gray-900 uppercase mb-4 flex items-center gap-2">
+                <span>🔥</span> Llave de Playoffs
+              </h2>
+              <div className="flex flex-col gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase mb-1">1. Categoría</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {CATEGORIAS_PLAYOFF.map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setCategoriaPlayoffs(cat)}
+                        className={`py-2.5 rounded-xl font-black text-sm uppercase border-2 transition-all ${
+                          categoriaPlayoffs === cat
+                            ? 'border-amber-500 bg-amber-50 text-amber-950 shadow-sm'
+                            : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase mb-1">2. Formato de Instagram</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setFormatoPlayoffs('1080x1920')}
+                      className={`py-2.5 px-3 rounded-xl font-black text-xs uppercase border-2 transition-all flex flex-col items-center gap-1 ${
+                        formatoPlayoffs === '1080x1920'
+                          ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-sm'
+                          : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                      }`}
+                    >
+                      <span>📱 Historia</span>
+                      <span className="text-[10px] font-bold text-gray-400">1080 x 1920</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormatoPlayoffs('1080x1440')}
+                      className={`py-2.5 px-3 rounded-xl font-black text-xs uppercase border-2 transition-all flex flex-col items-center gap-1 ${
+                        formatoPlayoffs === '1080x1440'
+                          ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-sm'
+                          : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                      }`}
+                    >
+                      <span>🖼️ Post Feed</span>
+                      <span className="text-[10px] font-bold text-gray-400">1080 x 1440</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase mb-1">3. Estilo / Fondo</label>
+                  <select
+                    className="w-full border-2 border-gray-300 focus:border-blue-500 rounded-xl p-2.5 font-bold text-sm outline-none"
+                    value={fondoPlayoffs}
+                    onChange={(e) => setFondoPlayoffs(e.target.value)}
+                  >
+                    <option value="dark_premium">🏀 Dark Mode Premium (Duela Azul Noche)</option>
+                    <option value="/fondo-amarillo.png">🟡 Fondo Amarillo Oficial</option>
+                    <option value="/fondo-azul.png">🔵 Fondo Azul Oficial</option>
+                    <option value="/fondo-verde.png">🟢 Fondo Verde Oficial</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase mb-1">4. Subtítulo / Fase</label>
+                  <input
+                    type="text"
+                    className="w-full border-2 border-gray-300 focus:border-blue-500 rounded-xl p-2.5 font-bold text-sm outline-none uppercase"
+                    value={tituloPlayoffs}
+                    onChange={(e) => setTituloPlayoffs(e.target.value)}
+                    placeholder="Ej: PLAYOFFS 2026-2"
+                  />
+                </div>
+
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 font-semibold leading-relaxed">
+                  <strong>Cruces Oficiales:</strong><br />
+                  • <strong>Llave A:</strong> Ganador (1° vs 8°) vs Ganador (4° vs 5°)<br />
+                  • <strong>Llave B:</strong> Ganador (2° vs 7°) vs Ganador (3° vs 6°)
+                </div>
+
+                <button
+                  onClick={descargarImagenPlayoffs}
+                  disabled={generando || !llavePlayoffs}
+                  className="mt-2 w-full bg-amber-500 hover:bg-amber-600 disabled:bg-gray-300 text-slate-950 font-black py-4 rounded-xl shadow-lg uppercase transition-all flex justify-center items-center gap-2 text-sm tracking-wide"
+                >
+                  {generando ? 'Generando PNG...' : `📥 Descargar Llave ${categoriaPlayoffs} (${formatoPlayoffs})`}
+                </button>
+              </div>
+            </>
           )}
 
         </div>
@@ -748,7 +900,9 @@ export default function GeneradorGraficas() {
           
           <div className="absolute top-4 left-4 bg-gray-900/80 backdrop-blur-md text-white px-3.5 py-1.5 rounded-full text-xs font-black z-20 shadow-md flex items-center gap-1.5">
             <span>👁️ Vista Previa</span>
-            <span className="text-blue-400">({modo === 'calendario' ? '1080 x 1440 px' : `${formatoPosiciones} px`})</span>
+            <span className="text-blue-400">
+              ({modo === 'calendario' ? '1080 x 1440 px' : modo === 'playoffs' ? `${formatoPlayoffs} px` : `${formatoPosiciones} px`})
+            </span>
           </div>
 
           {modo === 'calendario' ? (
@@ -841,7 +995,7 @@ export default function GeneradorGraficas() {
                 </div>
               </div>
             </div>
-          ) : (
+          ) : modo === 'posiciones' ? (
             /* ==================================================== */
             /* LIENZO DE TABLA DE POSICIONES (EXPORTABLE)           */
             /* ==================================================== */
@@ -1068,6 +1222,32 @@ export default function GeneradorGraficas() {
 
               </div>
             </div>
+          ) : (
+            /* ==================================================== */
+            /* LIENZO DE LLAVE DE PLAYOFFS (EXPORTABLE)             */
+            /* ==================================================== */
+            cargandoPlayoffs || !llavePlayoffs ? (
+              <div className="text-gray-500 font-black uppercase tracking-widest animate-pulse">
+                Cargando llave de {categoriaPlayoffs}...
+              </div>
+            ) : (
+              <div
+                style={{
+                  transform: formatoPlayoffs === '1080x1920' ? 'scale(0.38)' : 'scale(0.48)',
+                  transformOrigin: 'center center',
+                }}
+                className="flex justify-center items-center my-auto"
+              >
+                <div ref={graficaPlayoffsRef}>
+                  <GraficaLlavePlayoffs
+                    llave={llavePlayoffs}
+                    esStory={formatoPlayoffs === '1080x1920'}
+                    fondo={fondoPlayoffs}
+                    tituloFase={tituloPlayoffs}
+                  />
+                </div>
+              </div>
+            )
           )}
 
         </div>
