@@ -68,6 +68,8 @@ export function obtenerNombreFaseClasificacion(categoria: string): string {
  * - En U10: el 6to pasa a 7mo y el 7mo pasa a 6to.
  * - En U12: el 9no pasa a 8vo y el 8vo pasa a 9no (desempate directo Warriors vs Panteras).
  * - En U14: el 8vo pasa a 6to, el 6to pasa a 7mo y el 7mo pasa a 8vo.
+ * - En U16 Femenino: Top 4 oficial -> 1° Luis Terán (13), 2° Roberto Marín (36), 3° El Recreo (31), 4° Esbalrom (11).
+ * - En U16 Masculino: Top 4 oficial -> 1° Esbaljom (7), 2° Garabatal (19), 3° Máximo Viloria (9), 4° Cerrajones (35).
  */
 export function aplicarAjustesPosiciones<T>(categoria: string, tabla: T[]): T[] {
   if (categoria === 'U10' && tabla.length >= 7) {
@@ -97,6 +99,24 @@ export function aplicarAjustesPosiciones<T>(categoria: string, tabla: T[]): T[] 
     resultado[6] = sexto;
     resultado[7] = septimo;
     return resultado;
+  }
+
+  if (categoria === 'U16 Femenino') {
+    const ordenTop4 = [13, 36, 31, 11];
+    const top = ordenTop4
+      .map((id) => tabla.find((e) => (e as any)?.id === id))
+      .filter((e): e is T => Boolean(e));
+    const resto = tabla.filter((e) => !ordenTop4.includes((e as any)?.id));
+    return [...top, ...resto];
+  }
+
+  if (categoria === 'U16 Masculino') {
+    const ordenTop4 = [7, 19, 9, 35];
+    const top = ordenTop4
+      .map((id) => tabla.find((e) => (e as any)?.id === id))
+      .filter((e): e is T => Boolean(e));
+    const resto = tabla.filter((e) => !ordenTop4.includes((e as any)?.id));
+    return [...top, ...resto];
   }
 
   return tabla;
