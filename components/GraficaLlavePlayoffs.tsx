@@ -184,7 +184,7 @@ export default function GraficaLlavePlayoffs({
             fontFamily: '"Oswald", sans-serif',
           }}
         >
-          LLAVE DE PLAYOFFS
+          {llave.tipoLlave === 'semifinales' ? 'SEMIFINALES' : 'LLAVE DE PLAYOFFS'}
         </h1>
 
         <div className="mt-2.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white font-black px-8 py-1.5 rounded-full shadow-xl border-2 border-white/30 flex items-center gap-3">
@@ -198,60 +198,92 @@ export default function GraficaLlavePlayoffs({
         </div>
       </div>
 
-      {/* 2. BRACKET SIMÉTRICO (LLAVE A ARRIBA -> FINAL CENTRO -> LLAVE B ABAJO) */}
+      {/* 2. BRACKET SIMÉTRICO */}
       <div className="w-full px-12 flex-1 flex flex-col justify-center items-center relative z-10">
-        {/* === LLAVE A: 1v8 y 4v5 === */}
-        <div className="w-full grid grid-cols-2 gap-8">
-          <TarjetaGrafica cruce={llave.cuartos.qf1} compacto={compacto} />
-          <TarjetaGrafica cruce={llave.cuartos.qf2} compacto={compacto} />
-        </div>
+        {llave.tipoLlave === 'semifinales' || !llave.cuartos ? (
+          /* === FORMATO 4 CLASIFICADOS: SEMIFINAL 1 -> GRAN FINAL <- SEMIFINAL 2 === */
+          <div className="w-full flex flex-col items-center justify-center">
+            <TarjetaGrafica
+              cruce={llave.semis.sf1}
+              compacto={false}
+              anchoClass="w-[78%]"
+            />
 
-        {/* Conector QF-A -> SF1 */}
-        <div className={`w-[52%] ${esStory ? 'h-9' : 'h-5'} relative`}>
-          <div className="w-full h-1/2 border-l-4 border-r-4 border-b-4 border-yellow-400/80 rounded-b-xl" />
-          <div className="w-[4px] h-1/2 bg-yellow-400/80 mx-auto" />
-        </div>
+            <div className={`w-[5px] ${esStory ? 'h-16' : 'h-10'} bg-yellow-400`} />
 
-        {/* SEMIFINAL 1 */}
-        <TarjetaGrafica
-          cruce={llave.semis.sf1}
-          compacto={compacto}
-          anchoClass="w-[58%]"
-        />
+            <div className="w-[82%] relative">
+              <TarjetaGrafica
+                cruce={llave.final}
+                compacto={false}
+                destacado
+              />
+            </div>
 
-        {/* Conector SF1 -> GRAN FINAL */}
-        <div className={`w-[4px] ${esStory ? 'h-8' : 'h-4'} bg-yellow-400`} />
+            <div className={`w-[5px] ${esStory ? 'h-16' : 'h-10'} bg-yellow-400`} />
 
-        {/* === GRAN FINAL (CENTRO) === */}
-        <div className="w-[64%] relative">
-          <TarjetaGrafica
-            cruce={llave.final}
-            compacto={compacto}
-            destacado
-          />
-        </div>
+            <TarjetaGrafica
+              cruce={llave.semis.sf2}
+              compacto={false}
+              anchoClass="w-[78%]"
+            />
+          </div>
+        ) : (
+          /* === FORMATO 8 CLASIFICADOS: LLAVE A ARRIBA -> FINAL CENTRO -> LLAVE B ABAJO === */
+          <>
+            {/* === LLAVE A: 1v8 y 4v5 === */}
+            <div className="w-full grid grid-cols-2 gap-8">
+              <TarjetaGrafica cruce={llave.cuartos.qf1} compacto={compacto} />
+              <TarjetaGrafica cruce={llave.cuartos.qf2} compacto={compacto} />
+            </div>
 
-        {/* Conector GRAN FINAL <- SF2 */}
-        <div className={`w-[4px] ${esStory ? 'h-8' : 'h-4'} bg-yellow-400`} />
+            {/* Conector QF-A -> SF1 */}
+            <div className={`w-[52%] ${esStory ? 'h-9' : 'h-5'} relative`}>
+              <div className="w-full h-1/2 border-l-4 border-r-4 border-b-4 border-yellow-400/80 rounded-b-xl" />
+              <div className="w-[4px] h-1/2 bg-yellow-400/80 mx-auto" />
+            </div>
 
-        {/* SEMIFINAL 2 */}
-        <TarjetaGrafica
-          cruce={llave.semis.sf2}
-          compacto={compacto}
-          anchoClass="w-[58%]"
-        />
+            {/* SEMIFINAL 1 */}
+            <TarjetaGrafica
+              cruce={llave.semis.sf1}
+              compacto={compacto}
+              anchoClass="w-[58%]"
+            />
 
-        {/* Conector SF2 <- QF-B */}
-        <div className={`w-[52%] ${esStory ? 'h-9' : 'h-5'} relative`}>
-          <div className="w-[4px] h-1/2 bg-yellow-400/80 mx-auto" />
-          <div className="w-full h-1/2 border-l-4 border-r-4 border-t-4 border-yellow-400/80 rounded-t-xl" />
-        </div>
+            {/* Conector SF1 -> GRAN FINAL */}
+            <div className={`w-[4px] ${esStory ? 'h-8' : 'h-4'} bg-yellow-400`} />
 
-        {/* === LLAVE B: 2v7 y 3v6 === */}
-        <div className="w-full grid grid-cols-2 gap-8">
-          <TarjetaGrafica cruce={llave.cuartos.qf3} compacto={compacto} />
-          <TarjetaGrafica cruce={llave.cuartos.qf4} compacto={compacto} />
-        </div>
+            {/* === GRAN FINAL (CENTRO) === */}
+            <div className="w-[64%] relative">
+              <TarjetaGrafica
+                cruce={llave.final}
+                compacto={compacto}
+                destacado
+              />
+            </div>
+
+            {/* Conector GRAN FINAL <- SF2 */}
+            <div className={`w-[4px] ${esStory ? 'h-8' : 'h-4'} bg-yellow-400`} />
+
+            {/* SEMIFINAL 2 */}
+            <TarjetaGrafica
+              cruce={llave.semis.sf2}
+              compacto={compacto}
+              anchoClass="w-[58%]"
+            />
+
+            {/* Conector SF2 <- QF-B */}
+            <div className={`w-[52%] ${esStory ? 'h-9' : 'h-5'} relative`}>
+              <div className="w-[4px] h-1/2 bg-yellow-400/80 mx-auto" />
+              <div className="w-full h-1/2 border-l-4 border-r-4 border-t-4 border-yellow-400/80 rounded-t-xl" />
+            </div>
+
+            {/* === LLAVE B: 2v7 y 3v6 === */}
+            <div className="w-full grid grid-cols-2 gap-8">
+              <TarjetaGrafica cruce={llave.cuartos.qf3} compacto={compacto} />
+              <TarjetaGrafica cruce={llave.cuartos.qf4} compacto={compacto} />
+            </div>
+          </>
+        )}
       </div>
 
       {/* 3. PIE DE PÁGINA */}

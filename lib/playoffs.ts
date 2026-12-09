@@ -28,15 +28,16 @@ export interface PartidoLlave {
 
 export interface LlavePlayoffs {
   categoria: string;
+  tipoLlave: 'cuartos' | 'semifinales';
   cuartos: {
     qf1: PartidoLlave; // 1 vs 8
     qf2: PartidoLlave; // 4 vs 5
     qf3: PartidoLlave; // 2 vs 7
     qf4: PartidoLlave; // 3 vs 6
-  };
+  } | null;
   semis: {
-    sf1: PartidoLlave; // Ganador 1v8 vs Ganador 4v5
-    sf2: PartidoLlave; // Ganador 2v7 vs Ganador 3v6
+    sf1: PartidoLlave;
+    sf2: PartidoLlave;
   };
   final: PartidoLlave; // Ganador SF1 vs Ganador SF2
   campeon: EquipoLlave | null;
@@ -208,6 +209,44 @@ export async function cargarLlavePlayoffs(categoria: string): Promise<LlavePlayo
   );
   const partidosFinal = todosPartidos.filter((p) => p.fase_torneo === 'Final');
 
+  const esSoloSemifinales = categoria.includes('U16') || categoria === 'U18' || categoria === 'U20';
+
+  if (esSoloSemifinales) {
+    const sf1 = construirCruce(
+      'Semifinal 1',
+      top8[0] || null,
+      top8[3] || null,
+      'Por definir',
+      'Por definir',
+      partidosSemis
+    );
+    const sf2 = construirCruce(
+      'Semifinal 2',
+      top8[1] || null,
+      top8[2] || null,
+      'Por definir',
+      'Por definir',
+      partidosSemis
+    );
+    const final = construirCruce(
+      'Gran Final',
+      sf1.ganador,
+      sf2.ganador,
+      'Ganador Semifinal 1',
+      'Ganador Semifinal 2',
+      partidosFinal
+    );
+
+    return {
+      categoria,
+      tipoLlave: 'semifinales',
+      cuartos: null,
+      semis: { sf1, sf2 },
+      final,
+      campeon: final.ganador,
+    };
+  }
+
   const qf1 = construirCruce('Cuarto 1', top8[0] || null, top8[7] || null, 'Por definir', 'Por definir', partidosCuartos);
   const qf2 = construirCruce('Cuarto 2', top8[3] || null, top8[4] || null, 'Por definir', 'Por definir', partidosCuartos);
   const qf3 = construirCruce('Cuarto 3', top8[1] || null, top8[6] || null, 'Por definir', 'Por definir', partidosCuartos);
@@ -241,6 +280,7 @@ export async function cargarLlavePlayoffs(categoria: string): Promise<LlavePlayo
 
   return {
     categoria,
+    tipoLlave: 'cuartos',
     cuartos: { qf1, qf2, qf3, qf4 },
     semis: { sf1, sf2 },
     final,

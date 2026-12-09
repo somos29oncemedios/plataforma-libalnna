@@ -171,7 +171,7 @@ function TarjetaCruce({
 }
 
 export default function PlayoffsPage() {
-  const CATEGORIAS_PLAYOFF = ['U10', 'U12', 'U14'];
+  const CATEGORIAS_PLAYOFF = ['U10', 'U12', 'U14', 'U16 Femenino', 'U16 Masculino'];
   const [categoriaActiva, setCategoriaActiva] = useState('U10');
   const [llave, setLlave] = useState<LlavePlayoffs | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -256,122 +256,172 @@ export default function PlayoffsPage() {
                 CATEGORÍA {llave.categoria}
               </span>
               <span className="text-white/70 text-xs font-bold uppercase tracking-widest">
-                Eliminación Directa • Top 8 Clasificados
+                {llave.tipoLlave === 'semifinales'
+                  ? 'Eliminación Directa • Top 4 Clasificados'
+                  : 'Eliminación Directa • Top 8 Clasificados'}
               </span>
             </div>
             <span className="text-amber-300 text-xs font-black uppercase tracking-wider">
-              Llave A (1v8 • 4v5) ⚡ Llave B (2v7 • 3v6)
+              {llave.tipoLlave === 'semifinales'
+                ? 'Semifinal 1 (1° vs 4°) ⚡ Semifinal 2 (2° vs 3°)'
+                : 'Llave A (1v8 • 4v5) ⚡ Llave B (2v7 • 3v6)'}
             </span>
           </div>
 
-          {/* BRACKET DESKTOP (5 COLUMNAS: QF-A -> SF-1 -> FINAL -> SF-2 -> QF-B) */}
-          <div className="hidden lg:grid lg:grid-cols-[1fr_28px_1fr_28px_1fr_28px_1fr_28px_1fr] items-center gap-y-4 min-w-[1060px]">
-            {/* Col 1: Cuartos Llave A (1v8 y 4v5) */}
-            <div className="flex flex-col gap-10">
-              <div className="text-center text-[11px] font-black uppercase tracking-widest text-blue-300 -mb-6">
-                Cuartos • Llave A
+          {/* BRACKET DESKTOP */}
+          {llave.tipoLlave === 'semifinales' || !llave.cuartos ? (
+            <div className="hidden lg:grid lg:grid-cols-[1fr_40px_1fr_40px_1fr] items-center gap-y-4">
+              <div className="flex flex-col gap-3">
+                <div className="text-center text-[11px] font-black uppercase tracking-widest text-amber-300">
+                  Semifinal 1
+                </div>
+                <TarjetaCruce cruce={llave.semis.sf1} />
               </div>
-              <TarjetaCruce cruce={llave.cuartos.qf1} />
-              <TarjetaCruce cruce={llave.cuartos.qf2} />
-            </div>
-
-            {/* Conectores QF-A -> SF-1 */}
-            <div className="h-[220px] flex flex-col justify-center items-center">
-              <div className="w-full h-full border-r-2 border-t-2 border-b-2 border-amber-400/70 rounded-r-xl relative">
-                <div className="absolute top-1/2 -right-[14px] w-[14px] h-[2px] bg-amber-400/70" />
+              <div className="flex items-center justify-center">
+                <div className="w-full h-[2px] bg-amber-400/80" />
               </div>
-            </div>
-
-            {/* Col 3: Semifinal 1 */}
-            <div className="flex flex-col gap-3">
-              <div className="text-center text-[11px] font-black uppercase tracking-widest text-amber-300">
-                Semifinal 1
-              </div>
-              <TarjetaCruce cruce={llave.semis.sf1} />
-            </div>
-
-            {/* Conector SF-1 -> Final */}
-            <div className="flex items-center justify-center">
-              <div className="w-full h-[2px] bg-amber-400/80" />
-            </div>
-
-            {/* Col 5: Gran Final + Campeón */}
-            <div className="flex flex-col items-center gap-4">
-              <div className="text-center">
+              <div className="flex flex-col items-center gap-4">
                 <span className="inline-block bg-amber-400 text-slate-950 font-black text-xs uppercase px-3 py-1 rounded-full shadow">
                   🏆 Gran Final
                 </span>
-              </div>
-              <TarjetaCruce cruce={llave.final} destacado />
-              <div className="w-full bg-amber-400/10 border border-amber-400/40 rounded-2xl p-3 text-center">
-                <div className="text-[10px] font-black uppercase tracking-widest text-amber-300">
-                  Campeón {llave.categoria}
+                <TarjetaCruce cruce={llave.final} destacado />
+                <div className="w-full bg-amber-400/10 border border-amber-400/40 rounded-2xl p-3 text-center">
+                  <div className="text-[10px] font-black uppercase tracking-widest text-amber-300">
+                    Campeón {llave.categoria}
+                  </div>
+                  <div className="text-sm font-black text-white uppercase mt-1 truncate">
+                    {llave.campeon ? `🏆 ${llave.campeon.nombre}` : 'Por definir'}
+                  </div>
                 </div>
-                <div className="text-sm font-black text-white uppercase mt-1 truncate">
-                  {llave.campeon ? `🏆 ${llave.campeon.nombre}` : 'Por definir'}
+              </div>
+              <div className="flex items-center justify-center">
+                <div className="w-full h-[2px] bg-amber-400/80" />
+              </div>
+              <div className="flex flex-col gap-3">
+                <div className="text-center text-[11px] font-black uppercase tracking-widest text-amber-300">
+                  Semifinal 2
                 </div>
-              </div>
-            </div>
-
-            {/* Conector Final <- SF-2 */}
-            <div className="flex items-center justify-center">
-              <div className="w-full h-[2px] bg-amber-400/80" />
-            </div>
-
-            {/* Col 7: Semifinal 2 */}
-            <div className="flex flex-col gap-3">
-              <div className="text-center text-[11px] font-black uppercase tracking-widest text-amber-300">
-                Semifinal 2
-              </div>
-              <TarjetaCruce cruce={llave.semis.sf2} />
-            </div>
-
-            {/* Conectores SF-2 <- QF-B */}
-            <div className="h-[220px] flex flex-col justify-center items-center">
-              <div className="w-full h-full border-l-2 border-t-2 border-b-2 border-amber-400/70 rounded-l-xl relative">
-                <div className="absolute top-1/2 -left-[14px] w-[14px] h-[2px] bg-amber-400/70" />
-              </div>
-            </div>
-
-            {/* Col 9: Cuartos Llave B (2v7 y 3v6) */}
-            <div className="flex flex-col gap-10">
-              <div className="text-center text-[11px] font-black uppercase tracking-widest text-blue-300 -mb-6">
-                Cuartos • Llave B
-              </div>
-              <TarjetaCruce cruce={llave.cuartos.qf3} />
-              <TarjetaCruce cruce={llave.cuartos.qf4} />
-            </div>
-          </div>
-
-          {/* VISTA MÓVIL / TABLET (APILADA POR LLAVES) */}
-          <div className="lg:hidden flex flex-col gap-6">
-            {/* Llave A */}
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-4 flex flex-col gap-4">
-              <h2 className="text-xs font-black uppercase tracking-widest text-blue-300">
-                Llave A • Cuartos de Final → Semifinal 1
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <TarjetaCruce cruce={llave.cuartos.qf1} />
-                <TarjetaCruce cruce={llave.cuartos.qf2} />
-              </div>
-              <div className="pt-2 border-t border-white/10">
-                <TarjetaCruce cruce={llave.semis.sf1} />
-              </div>
-            </div>
-
-            {/* Llave B */}
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-4 flex flex-col gap-4">
-              <h2 className="text-xs font-black uppercase tracking-widest text-blue-300">
-                Llave B • Cuartos de Final → Semifinal 2
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <TarjetaCruce cruce={llave.cuartos.qf3} />
-                <TarjetaCruce cruce={llave.cuartos.qf4} />
-              </div>
-              <div className="pt-2 border-t border-white/10">
                 <TarjetaCruce cruce={llave.semis.sf2} />
               </div>
             </div>
+          ) : (
+            <div className="hidden lg:grid lg:grid-cols-[1fr_28px_1fr_28px_1fr_28px_1fr_28px_1fr] items-center gap-y-4 min-w-[1060px]">
+              {/* Col 1: Cuartos Llave A (1v8 y 4v5) */}
+              <div className="flex flex-col gap-10">
+                <div className="text-center text-[11px] font-black uppercase tracking-widest text-blue-300 -mb-6">
+                  Cuartos • Llave A
+                </div>
+                <TarjetaCruce cruce={llave.cuartos.qf1} />
+                <TarjetaCruce cruce={llave.cuartos.qf2} />
+              </div>
+
+              {/* Conectores QF-A -> SF-1 */}
+              <div className="h-[220px] flex flex-col justify-center items-center">
+                <div className="w-full h-full border-r-2 border-t-2 border-b-2 border-amber-400/70 rounded-r-xl relative">
+                  <div className="absolute top-1/2 -right-[14px] w-[14px] h-[2px] bg-amber-400/70" />
+                </div>
+              </div>
+
+              {/* Col 3: Semifinal 1 */}
+              <div className="flex flex-col gap-3">
+                <div className="text-center text-[11px] font-black uppercase tracking-widest text-amber-300">
+                  Semifinal 1
+                </div>
+                <TarjetaCruce cruce={llave.semis.sf1} />
+              </div>
+
+              {/* Conector SF-1 -> Final */}
+              <div className="flex items-center justify-center">
+                <div className="w-full h-[2px] bg-amber-400/80" />
+              </div>
+
+              {/* Col 5: Gran Final + Campeón */}
+              <div className="flex flex-col items-center gap-4">
+                <div className="text-center">
+                  <span className="inline-block bg-amber-400 text-slate-950 font-black text-xs uppercase px-3 py-1 rounded-full shadow">
+                    🏆 Gran Final
+                  </span>
+                </div>
+                <TarjetaCruce cruce={llave.final} destacado />
+                <div className="w-full bg-amber-400/10 border border-amber-400/40 rounded-2xl p-3 text-center">
+                  <div className="text-[10px] font-black uppercase tracking-widest text-amber-300">
+                    Campeón {llave.categoria}
+                  </div>
+                  <div className="text-sm font-black text-white uppercase mt-1 truncate">
+                    {llave.campeon ? `🏆 ${llave.campeon.nombre}` : 'Por definir'}
+                  </div>
+                </div>
+              </div>
+
+              {/* Conector Final <- SF-2 */}
+              <div className="flex items-center justify-center">
+                <div className="w-full h-[2px] bg-amber-400/80" />
+              </div>
+
+              {/* Col 7: Semifinal 2 */}
+              <div className="flex flex-col gap-3">
+                <div className="text-center text-[11px] font-black uppercase tracking-widest text-amber-300">
+                  Semifinal 2
+                </div>
+                <TarjetaCruce cruce={llave.semis.sf2} />
+              </div>
+
+              {/* Conectores SF-2 <- QF-B */}
+              <div className="h-[220px] flex flex-col justify-center items-center">
+                <div className="w-full h-full border-l-2 border-t-2 border-b-2 border-amber-400/70 rounded-l-xl relative">
+                  <div className="absolute top-1/2 -left-[14px] w-[14px] h-[2px] bg-amber-400/70" />
+                </div>
+              </div>
+
+              {/* Col 9: Cuartos Llave B (2v7 y 3v6) */}
+              <div className="flex flex-col gap-10">
+                <div className="text-center text-[11px] font-black uppercase tracking-widest text-blue-300 -mb-6">
+                  Cuartos • Llave B
+                </div>
+                <TarjetaCruce cruce={llave.cuartos.qf3} />
+                <TarjetaCruce cruce={llave.cuartos.qf4} />
+              </div>
+            </div>
+          )}
+
+          {/* VISTA MÓVIL / TABLET (APILADA POR LLAVES) */}
+          <div className="lg:hidden flex flex-col gap-6">
+            {llave.cuartos ? (
+              <>
+                {/* Llave A */}
+                <div className="bg-white/5 border border-white/10 rounded-2xl p-4 flex flex-col gap-4">
+                  <h2 className="text-xs font-black uppercase tracking-widest text-blue-300">
+                    Llave A • Cuartos de Final → Semifinal 1
+                  </h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <TarjetaCruce cruce={llave.cuartos.qf1} />
+                    <TarjetaCruce cruce={llave.cuartos.qf2} />
+                  </div>
+                  <div className="pt-2 border-t border-white/10">
+                    <TarjetaCruce cruce={llave.semis.sf1} />
+                  </div>
+                </div>
+
+                {/* Llave B */}
+                <div className="bg-white/5 border border-white/10 rounded-2xl p-4 flex flex-col gap-4">
+                  <h2 className="text-xs font-black uppercase tracking-widest text-blue-300">
+                    Llave B • Cuartos de Final → Semifinal 2
+                  </h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <TarjetaCruce cruce={llave.cuartos.qf3} />
+                    <TarjetaCruce cruce={llave.cuartos.qf4} />
+                  </div>
+                  <div className="pt-2 border-t border-white/10">
+                    <TarjetaCruce cruce={llave.semis.sf2} />
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <TarjetaCruce cruce={llave.semis.sf1} />
+                <TarjetaCruce cruce={llave.semis.sf2} />
+              </div>
+            )}
 
             {/* Gran Final */}
             <div className="bg-amber-400/10 border border-amber-400/30 rounded-2xl p-4 flex flex-col gap-3">

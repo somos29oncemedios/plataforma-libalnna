@@ -43,7 +43,7 @@ export default function GeneradorGraficas() {
   // ==========================================
   // ESTADOS DEL MODO LLAVE DE PLAYOFFS
   // ==========================================
-  const CATEGORIAS_PLAYOFF = ['U10', 'U12', 'U14'];
+  const CATEGORIAS_PLAYOFF = ['U10', 'U12', 'U14', 'U16 Femenino', 'U16 Masculino'];
   const [categoriaPlayoffs, setCategoriaPlayoffs] = useState('U10');
   const [formatoPlayoffs, setFormatoPlayoffs] = useState<'1080x1920' | '1080x1440'>('1080x1920');
   const [fondoPlayoffs, setFondoPlayoffs] = useState<string>('dark_premium');
@@ -846,13 +846,13 @@ export default function GeneradorGraficas() {
               <div className="flex flex-col gap-4">
                 <div>
                   <label className="block text-xs font-bold text-gray-700 uppercase mb-1">1. Categoría</label>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     {CATEGORIAS_PLAYOFF.map((cat) => (
                       <button
                         key={cat}
                         type="button"
                         onClick={() => setCategoriaPlayoffs(cat)}
-                        className={`py-2.5 rounded-xl font-black text-sm uppercase border-2 transition-all ${
+                        className={`py-2.5 px-2 rounded-xl font-black text-xs uppercase border-2 transition-all ${
                           categoriaPlayoffs === cat
                             ? 'border-amber-500 bg-amber-50 text-amber-950 shadow-sm'
                             : 'border-gray-200 text-gray-600 hover:border-gray-300'
@@ -920,9 +920,19 @@ export default function GeneradorGraficas() {
                 </div>
 
                 <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 font-semibold leading-relaxed">
-                  <strong>Cruces Oficiales:</strong><br />
-                  • <strong>Llave A:</strong> Ganador (1° vs 8°) vs Ganador (4° vs 5°)<br />
-                  • <strong>Llave B:</strong> Ganador (2° vs 7°) vs Ganador (3° vs 6°)
+                  {categoriaPlayoffs.includes('U16') ? (
+                    <>
+                      <strong>Cruces de Semifinal (Top 4):</strong><br />
+                      • <strong>Semifinal 1:</strong> 1° vs 4°<br />
+                      • <strong>Semifinal 2:</strong> 2° vs 3°
+                    </>
+                  ) : (
+                    <>
+                      <strong>Cruces Oficiales (Top 8):</strong><br />
+                      • <strong>Llave A:</strong> Ganador (1° vs 8°) vs Ganador (4° vs 5°)<br />
+                      • <strong>Llave B:</strong> Ganador (2° vs 7°) vs Ganador (3° vs 6°)
+                    </>
+                  )}
                 </div>
 
                 <button
