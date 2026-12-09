@@ -1017,6 +1017,16 @@ export default function GeneradorGraficas() {
                               🏆 4TOS FINAL
                             </span>
                           )}
+                          {(p.fase_torneo === 'Semifinal' || p.fase_torneo === 'Semifinales') && (
+                            <span className="mt-1 bg-amber-400 text-slate-950 font-black text-[13px] px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-sm whitespace-nowrap border border-amber-500">
+                              🏆 SEMIFINAL
+                            </span>
+                          )}
+                          {p.fase_torneo === 'Final' && (
+                            <span className="mt-1 bg-amber-400 text-slate-950 font-black text-[13px] px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-sm whitespace-nowrap border border-amber-500">
+                              🏆 GRAN FINAL
+                            </span>
+                          )}
                         </div>
                         
                         <div className="flex items-center justify-end gap-4 w-[40%] h-full text-right">

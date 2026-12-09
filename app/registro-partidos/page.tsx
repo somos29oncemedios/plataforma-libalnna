@@ -784,7 +784,7 @@ export default function PanelEmparejamientos() {
                                   /* MODO VISTA NORMAL */
                                   <>
                                     <div className={`px-3 py-2 md:px-6 md:py-3 border-b flex justify-between items-center text-center sm:text-left ${
-                                      partido.fase_torneo === 'Cuartos de Final'
+                                      ['Cuartos de Final', 'Semifinal', 'Semifinales', 'Final'].includes(partido.fase_torneo)
                                         ? 'bg-amber-50 border-amber-200'
                                         : 'bg-gray-50 border-gray-200'
                                     }`}>
@@ -794,11 +794,11 @@ export default function PanelEmparejamientos() {
                                         </span>
                                         {partido.fase_torneo && partido.fase_torneo !== 'Temporada Regular' && (
                                           <span className={`font-black text-[9px] md:text-[11px] px-2.5 py-0.5 rounded-full uppercase tracking-wide shadow-sm border ${
-                                            partido.fase_torneo === 'Cuartos de Final'
+                                            ['Cuartos de Final', 'Semifinal', 'Semifinales', 'Final'].includes(partido.fase_torneo)
                                               ? 'bg-amber-400 text-amber-950 border-amber-500'
                                               : 'bg-indigo-100 text-indigo-800 border-indigo-200'
                                           }`}>
-                                            {partido.fase_torneo === 'Cuartos de Final' ? '🏆 Cuartos de Final' : `⭐ ${partido.fase_torneo}`}
+                                            {['Cuartos de Final', 'Semifinal', 'Semifinales', 'Final'].includes(partido.fase_torneo) ? `🏆 ${partido.fase_torneo}` : `⭐ ${partido.fase_torneo}`}
                                           </span>
                                         )}
                                       </div>
@@ -910,11 +910,11 @@ export default function PanelEmparejamientos() {
                                     <span className="font-bold text-[10px] bg-gray-200 text-gray-700 px-2 py-0.5 rounded">{formatearHora(partido.hora)}</span>
                                     {partido.fase_torneo && partido.fase_torneo !== 'Temporada Regular' && (
                                       <span className={`font-black text-[9px] px-2 py-0.5 rounded uppercase ${
-                                        partido.fase_torneo === 'Cuartos de Final'
+                                        ['Cuartos de Final', 'Semifinal', 'Semifinales', 'Final'].includes(partido.fase_torneo)
                                           ? 'bg-amber-400 text-amber-950'
                                           : 'bg-indigo-100 text-indigo-800'
                                       }`}>
-                                        {partido.fase_torneo === 'Cuartos de Final' ? '🏆 4tos Final' : partido.fase_torneo}
+                                        {partido.fase_torneo === 'Cuartos de Final' ? '🏆 4tos Final' : ['Semifinal', 'Semifinales', 'Final'].includes(partido.fase_torneo) ? `🏆 ${partido.fase_torneo}` : partido.fase_torneo}
                                       </span>
                                     )}
                                   </div>

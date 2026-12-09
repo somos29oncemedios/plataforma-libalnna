@@ -247,9 +247,9 @@ export default function MesaTecnicaLobby() {
                               <span className="bg-blue-100 text-blue-800 text-[10px] md:text-xs font-black px-2 py-0.5 rounded-full uppercase">
                                 {partido.categoria}
                               </span>
-                              {partido.fase_torneo === 'Cuartos de Final' ? (
+                              {['Cuartos de Final', 'Semifinal', 'Semifinales', 'Final'].includes(partido.fase_torneo) ? (
                                 <span className="bg-amber-400 text-amber-950 text-[10px] md:text-xs font-black px-2.5 py-0.5 rounded-full uppercase border border-amber-500 shadow-sm">
-                                  🏆 Cuartos de Final
+                                  🏆 {partido.fase_torneo}
                                 </span>
                               ) : partido.fase_torneo && partido.fase_torneo !== 'Temporada Regular' ? (
                                 <span className="bg-indigo-100 text-indigo-800 text-[10px] md:text-xs font-black px-2.5 py-0.5 rounded-full uppercase">
