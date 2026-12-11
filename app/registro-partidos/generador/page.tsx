@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/app/supabase';
 import { toPng } from 'html-to-image';
-import { obtenerLimiteClasificados, aplicarAjustesPosiciones } from '@/lib/categorias';
+import { obtenerLimiteClasificados, aplicarAjustesPosiciones, esPartidoRondaRegular } from '@/lib/categorias';
 import { cargarLlavePlayoffs, LlavePlayoffs } from '@/lib/playoffs';
 import GraficaLlavePlayoffs from '@/components/GraficaLlavePlayoffs';
 
@@ -142,7 +142,9 @@ export default function GeneradorGraficas() {
     });
 
     if (partidosData) {
-      partidosData.forEach(partido => {
+      partidosData
+        .filter(partido => esPartidoRondaRegular(partido.fase_torneo))
+        .forEach(partido => {
         const localId = partido.equipo_local_id;
         const visitanteId = partido.equipo_visitante_id;
         const ptsLocal = partido.puntos_local || 0;

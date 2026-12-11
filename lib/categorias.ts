@@ -64,6 +64,15 @@ export function obtenerNombreFaseClasificacion(categoria: string): string {
 }
 
 /**
+ * Indica si un partido pertenece a la Ronda Regular (y por lo tanto suma en la tabla de posiciones).
+ * Excluye juegos de postemporada / rondas finales: Cuartos de Final, Semifinales, Final, Tercer Lugar, Playoffs.
+ */
+export function esPartidoRondaRegular(faseTorneo?: string | null): boolean {
+  if (!faseTorneo) return true;
+  return !/cuarto|4to|semi|final|playoff|tercer/i.test(faseTorneo);
+}
+
+/**
  * Aplica ajustes manuales oficiales de orden en la tabla de posiciones por categoría.
  * - En U10: el 6to pasa a 7mo y el 7mo pasa a 6to.
  * - En U12: el 9no pasa a 8vo y el 8vo pasa a 9no (desempate directo Warriors vs Panteras).

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, Fragment } from "react";
 import { supabase } from "../supabase"; 
-import { obtenerLimiteClasificados, obtenerNombreFaseClasificacion, aplicarAjustesPosiciones } from "@/lib/categorias"; 
+import { obtenerLimiteClasificados, obtenerNombreFaseClasificacion, aplicarAjustesPosiciones, esPartidoRondaRegular } from "@/lib/categorias"; 
 
 export default function TablaPosiciones() {
   const categorias = ["U8", "U10", "U12", "U14", "U16 Femenino", "U16 Masculino", "U18", "U20"];
@@ -53,8 +53,11 @@ export default function TablaPosiciones() {
       });
 
       // 3. Procesar resultados usando directamente puntos_local y puntos_visitante de la tabla partidos
+      // Excluimos partidos de rondas finales (Cuartos de Final, Semifinales, Final) para no alterar la Ronda Regular
       if (partidos) {
-        partidos.forEach(partido => {
+        partidos
+          .filter(partido => esPartidoRondaRegular(partido.fase_torneo))
+          .forEach(partido => {
           const localId = partido.equipo_local_id;
           const visitanteId = partido.equipo_visitante_id;
 

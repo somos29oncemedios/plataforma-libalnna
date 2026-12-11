@@ -1,5 +1,5 @@
 import { supabase } from '@/app/supabase';
-import { aplicarAjustesPosiciones } from '@/lib/categorias';
+import { aplicarAjustesPosiciones, esPartidoRondaRegular } from '@/lib/categorias';
 
 export interface EquipoLlave {
   id: number;
@@ -134,7 +134,7 @@ export async function cargarLlavePlayoffs(categoria: string): Promise<LlavePlayo
 
   const todosPartidos = partidosData || [];
   const partidosRegulares = todosPartidos.filter(
-    (p) => p.estado === 'finalizado' && !FASES_PLAYOFF.includes(p.fase_torneo)
+    (p) => p.estado === 'finalizado' && esPartidoRondaRegular(p.fase_torneo)
   );
 
   const stats: Record<number, any> = {};
