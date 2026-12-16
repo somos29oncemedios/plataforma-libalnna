@@ -21,6 +21,8 @@ export default function GeneradorGraficas() {
   const [cargando, setCargando] = useState(true);
   const [generando, setGenerando] = useState(false);
   const [fondoUrl, setFondoUrl] = useState('/fondo-amarillo.png');
+  const [parteCalendario, setParteCalendario] = useState<1 | 2>(1);
+  const [modoDivisionCalendario, setModoDivisionCalendario] = useState<'auto' | 'forzar_2' | 'forzar_1'>('auto');
   const graficaRef = useRef<HTMLDivElement>(null);
 
   // ==========================================
@@ -233,6 +235,7 @@ export default function GeneradorGraficas() {
   const manejarCambioFecha = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const nuevaFecha = e.target.value;
     setFechaSeleccionada(nuevaFecha);
+    setParteCalendario(1);
     const sedesDeNuevaFecha = Array.from(new Set(partidos.filter(p => p.fecha === nuevaFecha).map(p => p.lugar).filter(Boolean))) as string[];
     if (sedesDeNuevaFecha.length > 0) {
       setSedeSeleccionada(sedesDeNuevaFecha[0]);
@@ -337,12 +340,40 @@ export default function GeneradorGraficas() {
     try {
       const dataUrl = await exportarElementoAPng(graficaRef.current);
       const link = document.createElement('a');
-      link.download = `Juegos_${sedeSeleccionada}_${fechaSeleccionada}.png`;
+      const sufijo = esCalendarioDosPartes ? `_Parte_${parteCalendario}_de_2` : '';
+      link.download = `Juegos_${sedeSeleccionada}_${fechaSeleccionada}${sufijo}.png`;
       link.href = dataUrl;
       link.click();
     } catch (err) {
       console.error('Error al generar la imagen', err);
       alert('Hubo un error al generar la gráfica.');
+    } finally {
+      setGenerando(false);
+    }
+  };
+
+  const descargarAmbasPartesCalendario = async () => {
+    if (!graficaRef.current || !esCalendarioDosPartes) return;
+    setGenerando(true);
+    try {
+      setParteCalendario(1);
+      await new Promise(r => setTimeout(r, 450));
+      const dataUrl1 = await exportarElementoAPng(graficaRef.current);
+      const link1 = document.createElement('a');
+      link1.download = `Juegos_${sedeSeleccionada}_${fechaSeleccionada}_Parte_1_de_2.png`;
+      link1.href = dataUrl1;
+      link1.click();
+
+      setParteCalendario(2);
+      await new Promise(r => setTimeout(r, 550));
+      const dataUrl2 = await exportarElementoAPng(graficaRef.current);
+      const link2 = document.createElement('a');
+      link2.download = `Juegos_${sedeSeleccionada}_${fechaSeleccionada}_Parte_2_de_2.png`;
+      link2.href = dataUrl2;
+      link2.click();
+    } catch (err) {
+      console.error('Error al descargar ambas partes del calendario', err);
+      alert('Hubo un error al generar una de las imágenes del calendario.');
     } finally {
       setGenerando(false);
     }
@@ -464,7 +495,18 @@ export default function GeneradorGraficas() {
   };
 
   const sedesDisponibles = Array.from(new Set(partidos.filter(p => p.fecha === fechaSeleccionada).map(p => p.lugar).filter(Boolean))) as string[];
-  const partidosAMostrar = partidos.filter(p => p.fecha === fechaSeleccionada && p.lugar === sedeSeleccionada);
+  const partidosDelDiaSede = partidos.filter(p => p.fecha === fechaSeleccionada && p.lugar === sedeSeleccionada);
+  const limitePartidosPorImagen = 4;
+  const detectaExcesoPartidos = partidosDelDiaSede.length > limitePartidosPorImagen;
+  const esCalendarioDosPartes = modoDivisionCalendario === 'forzar_2'
+    ? partidosDelDiaSede.length >= 2
+    : modoDivisionCalendario === 'forzar_1'
+      ? false
+      : detectaExcesoPartidos;
+  const corteCalendario = Math.ceil(partidosDelDiaSede.length / 2);
+  const partidosAMostrar = esCalendarioDosPartes
+    ? (parteCalendario === 1 ? partidosDelDiaSede.slice(0, corteCalendario) : partidosDelDiaSede.slice(corteCalendario))
+    : partidosDelDiaSede;
 
   return (
     <div className="min-h-screen bg-gray-100 p-4 md:p-8">
@@ -554,7 +596,10 @@ export default function GeneradorGraficas() {
                     <select 
                       className="w-full border border-gray-300 rounded-lg p-2.5 font-bold text-sm"
                       value={sedeSeleccionada}
-                      onChange={(e) => setSedeSeleccionada(e.target.value)}
+                      onChange={(e) => {
+                        setSedeSeleccionada(e.target.value);
+                        setParteCalendario(1);
+                      }}
                     >
                       {sedesDisponibles.map(s => <option key={s} value={s}>{s}</option>)}
                     </select>
@@ -573,24 +618,102 @@ export default function GeneradorGraficas() {
                     </select>
                   </div>
 
-                  <div className="mt-2 p-3.5 bg-blue-50 border border-blue-200 rounded-xl">
+                  <div className="mt-1 p-3.5 bg-blue-50 border border-blue-200 rounded-xl">
                     <p className="text-xs text-blue-900 font-bold">
-                      🏀 <strong>{partidosAMostrar.length}</strong> partidos programados para esta sede y día.
+                      🏀 <strong>{partidosDelDiaSede.length}</strong> partidos programados para esta sede y día.
                     </p>
-                    {partidosAMostrar.length > 5 && (
-                      <p className="text-[11px] text-red-600 font-black mt-1">
-                        ⚠️ Más de 5 partidos pueden verse amontonados.
-                      </p>
-                    )}
                   </div>
 
-                  <button 
-                    onClick={descargarImagenCalendario}
-                    disabled={generando || partidosAMostrar.length === 0}
-                    className="mt-4 w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white font-black py-4 rounded-xl shadow-md uppercase transition-all flex justify-center items-center gap-2 text-sm"
-                  >
-                    {generando ? 'Generando PNG...' : '📥 Descargar Gráfica (PNG)'}
-                  </button>
+                  {/* DETECCIÓN Y CONTROL DE DIVISIÓN EN 2 IMÁGENES PARA CALENDARIO */}
+                  {partidosDelDiaSede.length > 0 && (
+                    <div className="flex flex-col gap-3 border-t border-gray-200 pt-3">
+                      {detectaExcesoPartidos ? (
+                        <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3.5 text-amber-950 shadow-sm">
+                          <div className="flex items-center gap-2 font-black text-xs uppercase tracking-wide text-amber-800">
+                            <span className="text-base">⚡</span>
+                            <span>División Automática: 2 Imágenes</span>
+                          </div>
+                          <p className="text-[11px] text-amber-800 mt-1 font-semibold leading-relaxed">
+                            Hay <span className="font-black text-amber-950">{partidosDelDiaSede.length} partidos</span> (máximo ideal: {limitePartidosPorImagen} por imagen). Se dividió en <strong>2 imágenes</strong> ({corteCalendario} y {partidosDelDiaSede.length - corteCalendario} juegos) para que no se vean amontonados.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-emerald-800 text-[11px] font-bold">
+                          ✅ Cabe cómodamente en 1 sola imagen ({partidosDelDiaSede.length} de máx. {limitePartidosPorImagen} partidos).
+                        </div>
+                      )}
+
+                      {esCalendarioDosPartes && (
+                        <div className="bg-gray-50 border border-gray-200 rounded-2xl p-3">
+                          <div className="flex justify-between items-center mb-2">
+                            <label className="text-xs font-black text-gray-800 uppercase tracking-tight">
+                              Imagen a Visualizar / Descargar
+                            </label>
+                            <span className="text-[10px] font-black uppercase text-purple-700 bg-purple-100 px-2.5 py-0.5 rounded-full border border-purple-200">
+                              Parte {parteCalendario} de 2
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setParteCalendario(1)}
+                              className={`py-2.5 px-3 rounded-xl font-black text-xs uppercase border-2 transition-all flex flex-col items-center gap-1 text-center ${
+                                parteCalendario === 1
+                                  ? 'border-purple-600 bg-purple-50 text-purple-900 shadow-sm'
+                                  : 'border-gray-200 text-gray-600 hover:border-gray-300 bg-white'
+                              }`}
+                            >
+                              <span>📄 Parte 1</span>
+                              <span className="text-[10px] font-bold text-gray-500">
+                                Juegos 1 al {corteCalendario}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setParteCalendario(2)}
+                              className={`py-2.5 px-3 rounded-xl font-black text-xs uppercase border-2 transition-all flex flex-col items-center gap-1 text-center ${
+                                parteCalendario === 2
+                                  ? 'border-purple-600 bg-purple-50 text-purple-900 shadow-sm'
+                                  : 'border-gray-200 text-gray-600 hover:border-gray-300 bg-white'
+                              }`}
+                            >
+                              <span>📄 Parte 2</span>
+                              <span className="text-[10px] font-bold text-gray-500">
+                                Juegos {corteCalendario + 1} al {partidosDelDiaSede.length}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {esCalendarioDosPartes ? (
+                    <div className="flex flex-col gap-2 mt-2">
+                      <button 
+                        onClick={descargarImagenCalendario}
+                        disabled={generando || partidosAMostrar.length === 0}
+                        className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white font-black py-3.5 rounded-xl shadow-md uppercase transition-all flex justify-center items-center gap-2 text-xs"
+                      >
+                        {generando ? 'Generando PNG...' : `📥 Descargar Parte ${parteCalendario} de 2`}
+                      </button>
+                      <button 
+                        onClick={descargarAmbasPartesCalendario}
+                        disabled={generando || partidosDelDiaSede.length === 0}
+                        className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:bg-gray-300 text-white font-black py-3 rounded-xl shadow-md uppercase transition-all flex justify-center items-center gap-2 text-xs"
+                      >
+                        {generando ? 'Procesando ambas...' : '📦 Descargar Ambas Imágenes (Parte 1 y 2)'}
+                      </button>
+                    </div>
+                  ) : (
+                    <button 
+                      onClick={descargarImagenCalendario}
+                      disabled={generando || partidosAMostrar.length === 0}
+                      className="mt-4 w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white font-black py-4 rounded-xl shadow-md uppercase transition-all flex justify-center items-center gap-2 text-sm"
+                    >
+                      {generando ? 'Generando PNG...' : '📥 Descargar Gráfica (PNG)'}
+                    </button>
+                  )}
                 </div>
               )}
             </>
@@ -978,8 +1101,8 @@ export default function GeneradorGraficas() {
                 </div>
                 
                 {/* Cancha */}
-                <div className="absolute top-[357px] left-[585px] -translate-x-1/2 z-20 w-full text-center">
-                  <span className="font-bold text-black text-[42px] tracking-tight">
+                <div className="absolute top-[357px] left-[585px] -translate-x-1/2 z-20 w-full text-center flex flex-col items-center">
+                  <span className="font-bold text-black text-[42px] tracking-tight leading-tight">
                     {sedeSeleccionada ? (
                       sedeSeleccionada.toLowerCase().startsWith('cancha:')
                         ? sedeSeleccionada
@@ -988,23 +1111,33 @@ export default function GeneradorGraficas() {
                           : `Cancha: ${sedeSeleccionada}`
                     ) : ''}
                   </span>
+                  {esCalendarioDosPartes && (
+                    <span className="mt-1 bg-slate-900 text-yellow-400 font-black text-[18px] px-5 py-0.5 rounded-full uppercase tracking-widest shadow">
+                      PARTE {parteCalendario} DE 2
+                    </span>
+                  )}
                 </div>
 
                 {/* LISTA DE PARTIDOS */}
-                <div className="absolute top-[460px] left-[110px] w-[970px] px-[60px] flex flex-col gap-10 z-10">
+                <div className={`absolute ${esCalendarioDosPartes ? 'top-[475px]' : 'top-[460px]'} left-[110px] w-[970px] px-[60px] flex flex-col ${partidosAMostrar.length <= 3 ? 'gap-14' : 'gap-10'} z-10`}>
                   {partidosAMostrar.map((p, index) => {
                     let catCorta = p.categoria;
                     if (catCorta.includes("Femenino")) catCorta = catCorta.replace("Femenino", "FEM");
                     if (catCorta.includes("Masculino")) catCorta = catCorta.replace("Masculino", "MASC");
                     const isLongCat = catCorta.length > 3;
+                    const tieneBadgeFase =
+                      p.fase_torneo === 'Cuartos de Final' ||
+                      p.fase_torneo === 'Semifinal' ||
+                      p.fase_torneo === 'Semifinales' ||
+                      p.fase_torneo === 'Final';
 
                     return (
-                      <div key={p.id || index} className="bg-white rounded-full shadow-md w-full h-[110px] flex items-center justify-between relative mt-4">
-                        <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-white px-6 py-1 rounded-t-xl">
-                          <span className="text-[#0E6CA8] font-black text-[28px] tracking-wide">{formatearHora(p.hora)}</span>
+                      <div key={p.id || index} className="bg-white rounded-full shadow-md w-full h-[116px] flex items-center justify-between relative mt-4">
+                        <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-white px-6 py-0.5 rounded-t-xl z-20">
+                          <span className="text-[#0E6CA8] font-black text-[26px] tracking-wide">{formatearHora(p.hora)}</span>
                         </div>
 
-                        <div className="flex items-center gap-4 w-[40%] h-full">
+                        <div className="flex items-center gap-4 w-[39%] h-full">
                           <div className="w-[145px] h-[145px] -ml-[30px] shrink-0 bg-white rounded-full p-2 shadow-sm flex items-center justify-center">
                             {p.local?.logo_url ? (
                               <img 
@@ -1017,32 +1150,39 @@ export default function GeneradorGraficas() {
                               <div className="w-full h-full bg-gray-100 rounded-full flex items-center justify-center text-gray-400 font-black text-4xl">L</div>
                             )}
                           </div>
-                          <span className="text-[#0E6CA8] font-black text-[26px] leading-tight uppercase line-clamp-2 pr-2">{p.local?.nombre || 'Local'}</span>
+                          <span className="text-[#0E6CA8] font-black text-[25px] leading-tight uppercase line-clamp-2 pr-2">{p.local?.nombre || 'Local'}</span>
                         </div>
                         
-                        <div className="flex flex-col items-center justify-center shrink-0 w-[20%]">
-                          <span className={`text-black font-black whitespace-nowrap ${isLongCat ? 'text-[36px] -mt-2' : 'text-[65px]'} leading-none tracking-wide`} style={{ fontFamily: '"Impact", sans-serif' }}>
+                        <div className={`flex flex-col items-center justify-center shrink-0 w-[22%] ${tieneBadgeFase ? 'pt-3' : 'pt-2'}`}>
+                          <span
+                            className={`text-black font-black whitespace-nowrap leading-none tracking-wide ${
+                              tieneBadgeFase
+                                ? (isLongCat ? 'text-[28px]' : 'text-[46px]')
+                                : (isLongCat ? 'text-[34px]' : 'text-[58px]')
+                            }`}
+                            style={{ fontFamily: '"Impact", sans-serif' }}
+                          >
                             <span className="text-[#E91B58]">{catCorta.charAt(0)}</span>{catCorta.slice(1)}
                           </span>
                           {p.fase_torneo === 'Cuartos de Final' && (
-                            <span className="mt-1 bg-amber-400 text-slate-950 font-black text-[13px] px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-sm whitespace-nowrap border border-amber-500">
+                            <span className="mt-1 bg-amber-400 text-slate-950 font-black text-[12px] px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-sm whitespace-nowrap border border-amber-500">
                               🏆 4TOS FINAL
                             </span>
                           )}
                           {(p.fase_torneo === 'Semifinal' || p.fase_torneo === 'Semifinales') && (
-                            <span className="mt-1 bg-amber-400 text-slate-950 font-black text-[13px] px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-sm whitespace-nowrap border border-amber-500">
+                            <span className="mt-1 bg-amber-400 text-slate-950 font-black text-[12px] px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-sm whitespace-nowrap border border-amber-500">
                               🏆 SEMIFINAL
                             </span>
                           )}
                           {p.fase_torneo === 'Final' && (
-                            <span className="mt-1 bg-amber-400 text-slate-950 font-black text-[13px] px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-sm whitespace-nowrap border border-amber-500">
+                            <span className="mt-1 bg-amber-400 text-slate-950 font-black text-[12px] px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-sm whitespace-nowrap border border-amber-500">
                               🏆 GRAN FINAL
                             </span>
                           )}
                         </div>
                         
-                        <div className="flex items-center justify-end gap-4 w-[40%] h-full text-right">
-                          <span className="text-[#0E6CA8] font-black text-[26px] leading-tight uppercase line-clamp-2 pl-2">{p.visitante?.nombre || 'Visitante'}</span>
+                        <div className="flex items-center justify-end gap-4 w-[39%] h-full text-right">
+                          <span className="text-[#0E6CA8] font-black text-[25px] leading-tight uppercase line-clamp-2 pl-2">{p.visitante?.nombre || 'Visitante'}</span>
                           <div className="w-[145px] h-[145px] -mr-[30px] shrink-0 bg-white rounded-full p-2 shadow-sm flex items-center justify-center">
                             {p.visitante?.logo_url ? (
                               <img 
