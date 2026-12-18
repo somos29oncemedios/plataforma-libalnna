@@ -6,10 +6,11 @@ import { toPng } from 'html-to-image';
 import { obtenerLimiteClasificados, aplicarAjustesPosiciones, esPartidoRondaRegular } from '@/lib/categorias';
 import { cargarLlavePlayoffs, LlavePlayoffs } from '@/lib/playoffs';
 import GraficaLlavePlayoffs from '@/components/GraficaLlavePlayoffs';
+import GraficaCampeon, { EquipoCampeonInfo } from '@/components/GraficaCampeon';
 
 export default function GeneradorGraficas() {
-  // Pestaña activa: 'calendario', 'posiciones' o 'playoffs'
-  const [modo, setModo] = useState<'calendario' | 'posiciones' | 'playoffs'>('posiciones');
+  // Pestaña activa: 'calendario', 'posiciones', 'playoffs' o 'campeon'
+  const [modo, setModo] = useState<'calendario' | 'posiciones' | 'playoffs' | 'campeon'>('posiciones');
 
   // ==========================================
   // ESTADOS DEL MODO CALENDARIO DE PARTIDOS
@@ -54,9 +55,83 @@ export default function GeneradorGraficas() {
   const [cargandoPlayoffs, setCargandoPlayoffs] = useState(false);
   const graficaPlayoffsRef = useRef<HTMLDivElement>(null);
 
+  // ==========================================
+  // ESTADOS DEL MODO GRÁFICA DE CAMPEÓN
+  // ==========================================
+  const [categoriaCampeon, setCategoriaCampeon] = useState('U10');
+  const [formatoCampeon, setFormatoCampeon] = useState<'1080x1920' | '1080x1440'>('1080x1920');
+  const [fondoCampeon, setFondoCampeon] = useState<string>('gold_champion');
+  const [tituloCampeon, setTituloCampeon] = useState('¡CAMPEÓN!');
+  const [subtituloCampeon, setSubtituloCampeon] = useState('TEMPORADA 2026-2 • GRAN FINAL');
+  const [equiposCategoriaCampeon, setEquiposCategoriaCampeon] = useState<EquipoCampeonInfo[]>([]);
+  const [campeonId, setCampeonId] = useState<string>('');
+  const [subcampeonId, setSubcampeonId] = useState<string>('');
+  const [puntosCampeon, setPuntosCampeon] = useState<string>('');
+  const [puntosSubcampeon, setPuntosSubcampeon] = useState<string>('');
+  const [mostrarMarcadorFinal, setMostrarMarcadorFinal] = useState<boolean>(true);
+  const [sedeFechaFinal, setSedeFechaFinal] = useState<string>('NAPOLEÓN RODRÍGUEZ • 20 DIC 2026');
+  const [estadoFinalInfo, setEstadoFinalInfo] = useState<string>('');
+  const graficaCampeonRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     cargarPartidos();
   }, []);
+
+  useEffect(() => {
+    if (modo === 'campeon') {
+      const cargarDatosFinal = async () => {
+        setTituloCampeon(categoriaCampeon === 'U16 Femenino' ? '¡CAMPEONAS!' : '¡CAMPEÓN!');
+        const [{ data: eqs }, { data: finales }] = await Promise.all([
+          supabase.from('equipos').select('id, nombre, logo_url, categorias').order('nombre'),
+          supabase
+            .from('partidos')
+            .select('*')
+            .eq('categoria', categoriaCampeon)
+            .eq('fase_torneo', 'Final')
+            .order('id', { ascending: false })
+            .limit(1),
+        ]);
+
+        const eqCat = (eqs || [])
+          .filter((e: any) => Array.isArray(e.categorias) && e.categorias.includes(categoriaCampeon))
+          .map((e: any) => ({ id: e.id, nombre: e.nombre, logo_url: e.logo_url }));
+        setEquiposCategoriaCampeon(eqCat);
+
+        const finalMatch = finales && finales[0];
+        if (finalMatch) {
+          const pl = finalMatch.puntos_local ?? 0;
+          const pv = finalMatch.puntos_visitante ?? 0;
+          if (finalMatch.lugar) {
+            setSedeFechaFinal(`${finalMatch.lugar.toUpperCase()} • ${finalMatch.fecha || ''}`);
+          }
+          if (finalMatch.estado === 'finalizado') {
+            const ganoLocal = pl >= pv;
+            setCampeonId(String(ganoLocal ? finalMatch.equipo_local_id : finalMatch.equipo_visitante_id));
+            setSubcampeonId(String(ganoLocal ? finalMatch.equipo_visitante_id : finalMatch.equipo_local_id));
+            setPuntosCampeon(String(ganoLocal ? pl : pv));
+            setPuntosSubcampeon(String(ganoLocal ? pv : pl));
+            setMostrarMarcadorFinal(true);
+            setEstadoFinalInfo('Final finalizada • Campeón y marcador cargados automáticamente.');
+          } else {
+            setCampeonId(String(finalMatch.equipo_local_id));
+            setSubcampeonId(String(finalMatch.equipo_visitante_id));
+            setPuntosCampeon('');
+            setPuntosSubcampeon('');
+            setMostrarMarcadorFinal(false);
+            setEstadoFinalInfo('Final programada • Selecciona el equipo campeón para previsualizar o espera a finalizar el juego.');
+          }
+        } else {
+          setCampeonId(eqCat[0] ? String(eqCat[0].id) : '');
+          setSubcampeonId(eqCat[1] ? String(eqCat[1].id) : '');
+          setPuntosCampeon('');
+          setPuntosSubcampeon('');
+          setMostrarMarcadorFinal(false);
+          setEstadoFinalInfo('Sin partido de Final registrado aún • Selección manual activa.');
+        }
+      };
+      cargarDatosFinal();
+    }
+  }, [modo, categoriaCampeon]);
 
   useEffect(() => {
     if (modo === 'playoffs') {
@@ -494,6 +569,27 @@ export default function GeneradorGraficas() {
     }
   };
 
+  const descargarImagenCampeon = async () => {
+    if (graficaCampeonRef.current === null) return;
+    setGenerando(true);
+    try {
+      const dataUrl = await exportarElementoAPng(graficaCampeonRef.current);
+      const link = document.createElement('a');
+      const nombreCat = categoriaCampeon.replace(/\s+/g, '_');
+      link.download = `Campeon_${nombreCat}_${formatoCampeon}.png`;
+      link.href = dataUrl;
+      link.click();
+    } catch (err) {
+      console.error('Error al generar la gráfica de campeón', err);
+      alert('Hubo un error al generar la gráfica de campeón.');
+    } finally {
+      setGenerando(false);
+    }
+  };
+
+  const campeonSeleccionado = equiposCategoriaCampeon.find((e) => String(e.id) === campeonId) || null;
+  const subcampeonSeleccionado = equiposCategoriaCampeon.find((e) => String(e.id) === subcampeonId) || null;
+
   const sedesDisponibles = Array.from(new Set(partidos.filter(p => p.fecha === fechaSeleccionada).map(p => p.lugar).filter(Boolean))) as string[];
   const partidosDelDiaSede = partidos.filter(p => p.fecha === fechaSeleccionada && p.lugar === sedeSeleccionada);
   const limitePartidosPorImagen = 4;
@@ -559,6 +655,16 @@ export default function GeneradorGraficas() {
             }`}
           >
             <span>🔥</span> Llave de Playoffs
+          </button>
+          <button
+            onClick={() => setModo('campeon')}
+            className={`flex-1 py-3 px-4 rounded-xl font-black text-xs md:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
+              modo === 'campeon'
+                ? 'bg-gradient-to-r from-yellow-400 to-amber-500 text-slate-950 shadow-md'
+                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+            }`}
+          >
+            <span>👑</span> Campeón
           </button>
         </div>
       </div>
@@ -962,7 +1068,7 @@ export default function GeneradorGraficas() {
 
               </div>
             </>
-          ) : (
+          ) : modo === 'playoffs' ? (
             /* CONTROLES PARA LLAVE DE PLAYOFFS */
             <>
               <h2 className="text-xl font-black text-gray-900 uppercase mb-4 flex items-center gap-2">
@@ -1069,6 +1175,178 @@ export default function GeneradorGraficas() {
                 </button>
               </div>
             </>
+          ) : (
+            /* CONTROLES PARA GRÁFICA DE CAMPEÓN */
+            <>
+              <h2 className="text-xl font-black text-gray-900 uppercase mb-4 flex items-center gap-2">
+                <span>👑</span> Gráfica de Campeón
+              </h2>
+              <div className="flex flex-col gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase mb-1">1. Categoría</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {CATEGORIAS_PLAYOFF.map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setCategoriaCampeon(cat)}
+                        className={`py-2.5 px-2 rounded-xl font-black text-xs uppercase border-2 transition-all ${
+                          categoriaCampeon === cat
+                            ? 'border-amber-500 bg-amber-50 text-amber-950 shadow-sm'
+                            : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {estadoFinalInfo && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-900 font-semibold">
+                    🏆 {estadoFinalInfo}
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase mb-1">2. Equipo Campeón</label>
+                  <select
+                    className="w-full border-2 border-amber-400 focus:border-amber-500 rounded-xl p-2.5 font-bold text-sm outline-none bg-amber-50/40"
+                    value={campeonId}
+                    onChange={(e) => setCampeonId(e.target.value)}
+                  >
+                    {equiposCategoriaCampeon.map((eq) => (
+                      <option key={eq.id} value={eq.id}>{eq.nombre}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase mb-1">3. Formato para Instagram</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setFormatoCampeon('1080x1920')}
+                      className={`py-2.5 px-3 rounded-xl font-black text-xs uppercase border-2 transition-all flex flex-col items-center gap-1 ${
+                        formatoCampeon === '1080x1920'
+                          ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-sm'
+                          : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                      }`}
+                    >
+                      <span>📱 Historia</span>
+                      <span className="text-[10px] font-bold text-gray-400">1080 x 1920</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormatoCampeon('1080x1440')}
+                      className={`py-2.5 px-3 rounded-xl font-black text-xs uppercase border-2 transition-all flex flex-col items-center gap-1 ${
+                        formatoCampeon === '1080x1440'
+                          ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-sm'
+                          : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                      }`}
+                    >
+                      <span>🖼️ Post Feed</span>
+                      <span className="text-[10px] font-bold text-gray-400">1080 x 1440</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase mb-1">4. Estilo / Fondo</label>
+                  <select
+                    className="w-full border-2 border-gray-300 focus:border-blue-500 rounded-xl p-2.5 font-bold text-sm outline-none"
+                    value={fondoCampeon}
+                    onChange={(e) => setFondoCampeon(e.target.value)}
+                  >
+                    <option value="gold_champion">👑 Dorado Campeonato Premium</option>
+                    <option value="dark_premium">🏀 Dark Mode Premium</option>
+                    <option value="/fondo-amarillo.png">🟡 Fondo Amarillo Oficial</option>
+                    <option value="/fondo-azul.png">🔵 Fondo Azul Oficial</option>
+                    <option value="/fondo-verde.png">🟢 Fondo Verde Oficial</option>
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Título</label>
+                    <input
+                      type="text"
+                      className="w-full border-2 border-gray-300 rounded-xl p-2 font-bold text-xs uppercase outline-none"
+                      value={tituloCampeon}
+                      onChange={(e) => setTituloCampeon(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Subtítulo</label>
+                    <input
+                      type="text"
+                      className="w-full border-2 border-gray-300 rounded-xl p-2 font-bold text-xs uppercase outline-none"
+                      value={subtituloCampeon}
+                      onChange={(e) => setSubtituloCampeon(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {/* Marcador opcional de la Final */}
+                <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 flex flex-col gap-2">
+                  <label className="flex items-center gap-2 cursor-pointer font-black text-xs text-gray-800 uppercase">
+                    <input
+                      type="checkbox"
+                      checked={mostrarMarcadorFinal}
+                      onChange={(e) => setMostrarMarcadorFinal(e.target.checked)}
+                      className="w-4 h-4 accent-amber-500"
+                    />
+                    <span>Mostrar marcador de la Final</span>
+                  </label>
+                  {mostrarMarcadorFinal && (
+                    <>
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Subcampeón</label>
+                        <select
+                          className="w-full border border-gray-300 rounded-lg p-1.5 font-bold text-xs"
+                          value={subcampeonId}
+                          onChange={(e) => setSubcampeonId(e.target.value)}
+                        >
+                          {equiposCategoriaCampeon.map((eq) => (
+                            <option key={eq.id} value={eq.id}>{eq.nombre}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Pts Campeón</label>
+                          <input
+                            type="number"
+                            className="w-full border border-gray-300 rounded-lg p-1.5 font-bold text-xs"
+                            value={puntosCampeon}
+                            onChange={(e) => setPuntosCampeon(e.target.value)}
+                            placeholder="Ej: 48"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Pts Subcampeón</label>
+                          <input
+                            type="number"
+                            className="w-full border border-gray-300 rounded-lg p-1.5 font-bold text-xs"
+                            value={puntosSubcampeon}
+                            onChange={(e) => setPuntosSubcampeon(e.target.value)}
+                            placeholder="Ej: 42"
+                          />
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <button
+                  onClick={descargarImagenCampeon}
+                  disabled={generando || !campeonSeleccionado}
+                  className="mt-1 w-full bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-500 hover:to-amber-600 disabled:bg-gray-300 text-slate-950 font-black py-4 rounded-xl shadow-lg uppercase transition-all flex justify-center items-center gap-2 text-sm tracking-wide"
+                >
+                  {generando ? 'Generando PNG...' : `📥 Descargar Campeón ${categoriaCampeon} (${formatoCampeon})`}
+                </button>
+              </div>
+            </>
           )}
 
         </div>
@@ -1081,7 +1359,7 @@ export default function GeneradorGraficas() {
           <div className="absolute top-4 left-4 bg-gray-900/80 backdrop-blur-md text-white px-3.5 py-1.5 rounded-full text-xs font-black z-20 shadow-md flex items-center gap-1.5">
             <span>👁️ Vista Previa</span>
             <span className="text-blue-400">
-              ({modo === 'calendario' ? '1080 x 1440 px' : modo === 'playoffs' ? `${formatoPlayoffs} px` : `${formatoPosiciones} px`})
+              ({modo === 'calendario' ? '1080 x 1440 px' : modo === 'playoffs' ? `${formatoPlayoffs} px` : modo === 'campeon' ? `${formatoCampeon} px` : `${formatoPosiciones} px`})
             </span>
           </div>
 
@@ -1429,7 +1707,7 @@ export default function GeneradorGraficas() {
 
               </div>
             </div>
-          ) : (
+          ) : modo === 'playoffs' ? (
             /* ==================================================== */
             /* LIENZO DE LLAVE DE PLAYOFFS (EXPORTABLE)             */
             /* ==================================================== */
@@ -1455,6 +1733,33 @@ export default function GeneradorGraficas() {
                 </div>
               </div>
             )
+          ) : (
+            /* ==================================================== */
+            /* LIENZO DE GRÁFICA DE CAMPEÓN (EXPORTABLE)            */
+            /* ==================================================== */
+            <div
+              style={{
+                transform: formatoCampeon === '1080x1920' ? 'scale(0.38)' : 'scale(0.48)',
+                transformOrigin: 'center center',
+              }}
+              className="flex justify-center items-center my-auto"
+            >
+              <div ref={graficaCampeonRef}>
+                <GraficaCampeon
+                  categoria={categoriaCampeon}
+                  campeon={campeonSeleccionado}
+                  subcampeon={subcampeonSeleccionado}
+                  puntosCampeon={puntosCampeon}
+                  puntosSubcampeon={puntosSubcampeon}
+                  mostrarMarcador={mostrarMarcadorFinal}
+                  tituloPrincipal={tituloCampeon}
+                  subtitulo={subtituloCampeon}
+                  sedeFecha={sedeFechaFinal}
+                  esStory={formatoCampeon === '1080x1920'}
+                  fondo={fondoCampeon}
+                />
+              </div>
+            </div>
           )}
 
         </div>
