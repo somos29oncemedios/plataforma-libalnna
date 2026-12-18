@@ -56,13 +56,14 @@ export default function GeneradorGraficas() {
   const graficaPlayoffsRef = useRef<HTMLDivElement>(null);
 
   // ==========================================
-  // ESTADOS DEL MODO GRÁFICA DE CAMPEÓN
+  // ESTADOS DEL MODO GRÁFICA DE CAMPEÓN / SUBCAMPEÓN
   // ==========================================
+  const [tipoReconocimiento, setTipoReconocimiento] = useState<'campeon' | 'subcampeon'>('campeon');
   const [categoriaCampeon, setCategoriaCampeon] = useState('U10');
   const [formatoCampeon, setFormatoCampeon] = useState<'1080x1920' | '1080x1440'>('1080x1920');
-  const [fondoCampeon, setFondoCampeon] = useState<string>('gold_champion');
-  const [tituloCampeon, setTituloCampeon] = useState('¡CAMPEÓN!');
-  const [subtituloCampeon, setSubtituloCampeon] = useState('TEMPORADA 2026-2 • GRAN FINAL');
+  const [fondoCampeon, setFondoCampeon] = useState<string>('nba_pro');
+  const [tituloCampeon, setTituloCampeon] = useState('CAMPEÓN');
+  const [subtituloCampeon, setSubtituloCampeon] = useState('LIBALNNA FINALS • 2026-2');
   const [equiposCategoriaCampeon, setEquiposCategoriaCampeon] = useState<EquipoCampeonInfo[]>([]);
   const [campeonId, setCampeonId] = useState<string>('');
   const [subcampeonId, setSubcampeonId] = useState<string>('');
@@ -79,8 +80,13 @@ export default function GeneradorGraficas() {
 
   useEffect(() => {
     if (modo === 'campeon') {
+      const esFem = categoriaCampeon === 'U16 Femenino';
+      setTituloCampeon(
+        tipoReconocimiento === 'campeon'
+          ? (esFem ? 'CAMPEONAS' : 'CAMPEÓN')
+          : (esFem ? 'SUBCAMPEONAS' : 'SUBCAMPEÓN')
+      );
       const cargarDatosFinal = async () => {
-        setTituloCampeon(categoriaCampeon === 'U16 Femenino' ? '¡CAMPEONAS!' : '¡CAMPEÓN!');
         const [{ data: eqs }, { data: finales }] = await Promise.all([
           supabase.from('equipos').select('id, nombre, logo_url, categorias').order('nombre'),
           supabase
@@ -131,7 +137,7 @@ export default function GeneradorGraficas() {
       };
       cargarDatosFinal();
     }
-  }, [modo, categoriaCampeon]);
+  }, [modo, categoriaCampeon, tipoReconocimiento]);
 
   useEffect(() => {
     if (modo === 'playoffs') {
@@ -576,7 +582,8 @@ export default function GeneradorGraficas() {
       const dataUrl = await exportarElementoAPng(graficaCampeonRef.current);
       const link = document.createElement('a');
       const nombreCat = categoriaCampeon.replace(/\s+/g, '_');
-      link.download = `Campeon_${nombreCat}_${formatoCampeon}.png`;
+      const prefijo = tipoReconocimiento === 'campeon' ? 'Campeon' : 'Subcampeon';
+      link.download = `${prefijo}_${nombreCat}_${formatoCampeon}.png`;
       link.href = dataUrl;
       link.click();
     } catch (err) {
@@ -1179,9 +1186,35 @@ export default function GeneradorGraficas() {
             /* CONTROLES PARA GRÁFICA DE CAMPEÓN */
             <>
               <h2 className="text-xl font-black text-gray-900 uppercase mb-4 flex items-center gap-2">
-                <span>👑</span> Gráfica de Campeón
+                <span>👑</span> Flyer Campeón / Subcampeón
               </h2>
               <div className="flex flex-col gap-4">
+                {/* Selector Campeón vs Subcampeón */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTipoReconocimiento('campeon')}
+                    className={`py-2.5 px-3 rounded-xl font-black text-xs uppercase border-2 transition-all ${
+                      tipoReconocimiento === 'campeon'
+                        ? 'border-amber-500 bg-amber-50 text-amber-950 shadow-sm'
+                        : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                    }`}
+                  >
+                    🥇 Campeón (Oro)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTipoReconocimiento('subcampeon')}
+                    className={`py-2.5 px-3 rounded-xl font-black text-xs uppercase border-2 transition-all ${
+                      tipoReconocimiento === 'subcampeon'
+                        ? 'border-slate-600 bg-slate-100 text-slate-900 shadow-sm'
+                        : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                    }`}
+                  >
+                    🥈 Subcampeón (Plata)
+                  </button>
+                </div>
+
                 <div>
                   <label className="block text-xs font-bold text-gray-700 uppercase mb-1">1. Categoría</label>
                   <div className="grid grid-cols-2 gap-2">
@@ -1258,7 +1291,7 @@ export default function GeneradorGraficas() {
                     value={fondoCampeon}
                     onChange={(e) => setFondoCampeon(e.target.value)}
                   >
-                    <option value="gold_champion">👑 Dorado Campeonato Premium</option>
+                    <option value="nba_pro">🏟️ NBA Finals Pro (Arena + Reflectores)</option>
                     <option value="dark_premium">🏀 Dark Mode Premium</option>
                     <option value="/fondo-amarillo.png">🟡 Fondo Amarillo Oficial</option>
                     <option value="/fondo-azul.png">🔵 Fondo Azul Oficial</option>
@@ -1343,7 +1376,9 @@ export default function GeneradorGraficas() {
                   disabled={generando || !campeonSeleccionado}
                   className="mt-1 w-full bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-500 hover:to-amber-600 disabled:bg-gray-300 text-slate-950 font-black py-4 rounded-xl shadow-lg uppercase transition-all flex justify-center items-center gap-2 text-sm tracking-wide"
                 >
-                  {generando ? 'Generando PNG...' : `📥 Descargar Campeón ${categoriaCampeon} (${formatoCampeon})`}
+                  {generando
+                    ? 'Generando PNG...'
+                    : `📥 Descargar ${tipoReconocimiento === 'campeon' ? 'Campeón' : 'Subcampeón'} ${categoriaCampeon} (${formatoCampeon})`}
                 </button>
               </div>
             </>
@@ -1746,11 +1781,12 @@ export default function GeneradorGraficas() {
             >
               <div ref={graficaCampeonRef}>
                 <GraficaCampeon
+                  tipoReconocimiento={tipoReconocimiento}
                   categoria={categoriaCampeon}
-                  campeon={campeonSeleccionado}
-                  subcampeon={subcampeonSeleccionado}
-                  puntosCampeon={puntosCampeon}
-                  puntosSubcampeon={puntosSubcampeon}
+                  equipoPrincipal={tipoReconocimiento === 'campeon' ? campeonSeleccionado : subcampeonSeleccionado}
+                  equipoRival={tipoReconocimiento === 'campeon' ? subcampeonSeleccionado : campeonSeleccionado}
+                  puntosPrincipal={tipoReconocimiento === 'campeon' ? puntosCampeon : puntosSubcampeon}
+                  puntosRival={tipoReconocimiento === 'campeon' ? puntosSubcampeon : puntosCampeon}
                   mostrarMarcador={mostrarMarcadorFinal}
                   tituloPrincipal={tituloCampeon}
                   subtitulo={subtituloCampeon}
