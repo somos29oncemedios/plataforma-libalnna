@@ -26,12 +26,29 @@ export default function PanelEmparejamientos() {
   const [tipoSancionSeleccionada, setTipoSancionSeleccionada] = useState<'mesa_local' | 'mesa_visitante' | 'forfeit_local' | 'forfeit_visitante' | 'doble_forfeit' | 'normal'>('mesa_local');
   const [motivoSancionTexto, setMotivoSancionTexto] = useState('');
 
+  // Estados para PARTIDO ESPECIAL (Playoffs / Juego Extra) + Catálogo de Sedes
+  const [sedesCatalogo, setSedesCatalogo] = useState<string[]>([]);
+  const [modalEspecialAbierto, setModalEspecialAbierto] = useState(false);
+  const [espCategoria, setEspCategoria] = useState('U10');
+  const [espFase, setEspFase] = useState('Cuartos de Final');
+  const [espLocalId, setEspLocalId] = useState('');
+  const [espVisId, setEspVisId] = useState('');
+  const [espFecha, setEspFecha] = useState('');
+  const [espHora, setEspHora] = useState('');
+  const [espLugar, setEspLugar] = useState('');
+  const [espEstado, setEspEstado] = useState<'borrador' | 'programado'>('borrador');
+  const [guardandoEspecial, setGuardandoEspecial] = useState(false);
+
   const cargarDatos = async () => {
     setCargando(true);
     
-    // 1. Traemos los equipos
-    const { data: eqs } = await supabase.from('equipos').select('*').order('nombre');
+    // 1. Traemos los equipos y sedes
+    const [{ data: eqs }, { data: sds }] = await Promise.all([
+      supabase.from('equipos').select('*').order('nombre'),
+      supabase.from('sedes').select('nombre').eq('activa', true).order('nombre'),
+    ]);
     if (eqs) setEquipos(eqs);
+    if (sds) setSedesCatalogo(sds.map((s: any) => s.nombre));
 
     // 2. Traemos TODOS los partidos y los ordenamos cronológicamente desde la base de datos
     const { data: pts } = await supabase
@@ -511,26 +528,184 @@ export default function PanelEmparejamientos() {
     }
   };
 
+  const crearPartidoEspecial = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGuardandoEspecial(true);
+    try {
+      const res = await fetch('/api/admin/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tipo: 'crear_partido_especial',
+          categoria: espCategoria,
+          fase_torneo: espFase,
+          equipo_local_id: espLocalId,
+          equipo_visitante_id: espVisId,
+          fecha: espFecha,
+          hora: espHora || '00:00:00',
+          lugar: espLugar || 'Por definir',
+          estado: espEstado,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(`❌ ${data.error}`);
+      } else {
+        alert(`✅ Partido de ${espFase} creado con éxito.`);
+        setModalEspecialAbierto(false);
+        setEspLocalId('');
+        setEspVisId('');
+        cargarDatos();
+      }
+    } finally {
+      setGuardandoEspecial(false);
+    }
+  };
+
+  const copiarJornadaWhatsApp = () => {
+    const pendientes = partidosCategoria.filter((p) => p.estado === 'programado');
+    if (pendientes.length === 0) {
+      alert('No hay partidos programados en esta categoría para compartir.');
+      return;
+    }
+    const lineas = [
+      `🏀 *LIBALNNA — JORNADA ${categoriaActiva.toUpperCase()}*`,
+      '',
+      ...pendientes.map(
+        (p) =>
+          `📅 ${p.fecha} • ⏱️ ${formatearHora(p.hora)} • 📍 ${p.lugar || 'Por definir'}\n   *${p.local?.nombre}* vs *${p.visitante?.nombre}*${p.fase_torneo && p.fase_torneo !== 'Temporada Regular' ? ` (${p.fase_torneo})` : ''}`
+      ),
+    ];
+    navigator.clipboard.writeText(lineas.join('\n'));
+    alert(`✅ Jornada de ${categoriaActiva} (${pendientes.length} partidos) copiada para WhatsApp.`);
+  };
+
   return (
     <main className="container mx-auto px-4 py-12 max-w-6xl">
-      <div className="flex flex-col md:flex-row justify-between items-center mb-6">
+      <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
         <div className="text-center md:text-left">
           <h1 className="text-3xl md:text-4xl font-black text-gray-900 uppercase tracking-tight">
             Generador de Temporada Regular
           </h1>
           <p className="text-gray-500 font-bold mt-2">
-            Programa los cruces automáticos de la liga.
+            Programa los cruces automáticos, playoffs y juegos extra de la liga.
           </p>
         </div>
-        <div className="mt-4 md:mt-0">
+        <div className="flex flex-wrap justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setEspCategoria(categoriaActiva === 'Todas' ? 'U10' : categoriaActiva);
+              setModalEspecialAbierto(true);
+            }}
+            className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-500 text-slate-950 font-black px-4 py-3 rounded-xl shadow-md text-xs uppercase transition-colors"
+          >
+            🏆 Crear Playoffs / Extra
+          </button>
+          <button
+            type="button"
+            onClick={copiarJornadaWhatsApp}
+            className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black px-4 py-3 rounded-xl shadow-md text-xs uppercase transition-colors"
+          >
+            📲 Copiar WhatsApp
+          </button>
           <a 
             href="/registro-partidos/generador" 
-            className="inline-flex items-center gap-2 bg-gradient-to-r from-pink-500 to-orange-500 hover:from-pink-600 hover:to-orange-600 text-white font-black px-6 py-3 rounded-xl shadow-lg transition-transform hover:scale-105"
+            className="inline-flex items-center gap-2 bg-gradient-to-r from-pink-500 to-orange-500 hover:from-pink-600 hover:to-orange-600 text-white font-black px-5 py-3 rounded-xl shadow-lg text-xs uppercase transition-transform hover:scale-105"
           >
-            📸 Crear Gráfica de Instagram
+            📸 Gráficas IG
           </a>
         </div>
       </div>
+
+      {/* MODAL: CREAR PARTIDO ESPECIAL (PLAYOFFS / JUEGO EXTRA) */}
+      {modalEspecialAbierto && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-gray-200">
+            <div className="flex justify-between items-center border-b pb-3 mb-4">
+              <h2 className="text-lg font-black text-gray-900 uppercase">🏆 Crear Partido de Playoffs / Extra</h2>
+              <button type="button" onClick={() => setModalEspecialAbierto(false)} className="text-gray-400 hover:text-gray-700 font-black">✕</button>
+            </div>
+            <form onSubmit={crearPartidoEspecial} className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-black text-gray-700 uppercase mb-1">Categoría</label>
+                  <select value={espCategoria} onChange={(e) => setEspCategoria(e.target.value)} className="w-full border border-gray-300 rounded-xl p-2 text-xs font-bold">
+                    {CATEGORIAS.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-black text-gray-700 uppercase mb-1">Fase</label>
+                  <select value={espFase} onChange={(e) => setEspFase(e.target.value)} className="w-full border border-gray-300 rounded-xl p-2 text-xs font-bold">
+                    <option value="Cuartos de Final">Cuartos de Final</option>
+                    <option value="Semifinal">Semifinal</option>
+                    <option value="Tercer Lugar">Tercer Lugar</option>
+                    <option value="Final">Final</option>
+                    <option value="Juego Extra">Juego Extra</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-black text-gray-700 uppercase mb-1">Local *</label>
+                  <select required value={espLocalId} onChange={(e) => setEspLocalId(e.target.value)} className="w-full border border-gray-300 rounded-xl p-2 text-xs font-bold">
+                    <option value="">Seleccionar...</option>
+                    {equipos.filter((eq) => Array.isArray(eq.categorias) && eq.categorias.includes(espCategoria)).map((eq) => (
+                      <option key={eq.id} value={eq.id}>{eq.nombre}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-black text-gray-700 uppercase mb-1">Visitante *</label>
+                  <select required value={espVisId} onChange={(e) => setEspVisId(e.target.value)} className="w-full border border-gray-300 rounded-xl p-2 text-xs font-bold">
+                    <option value="">Seleccionar...</option>
+                    {equipos.filter((eq) => Array.isArray(eq.categorias) && eq.categorias.includes(espCategoria)).map((eq) => (
+                      <option key={eq.id} value={eq.id}>{eq.nombre}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="block text-[11px] font-black text-gray-700 uppercase mb-1">Fecha *</label>
+                  <input type="date" required value={espFecha} onChange={(e) => setEspFecha(e.target.value)} className="w-full border border-gray-300 rounded-xl p-2 text-xs font-bold" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-black text-gray-700 uppercase mb-1">Hora</label>
+                  <input type="time" value={espHora} onChange={(e) => setEspHora(e.target.value)} className="w-full border border-gray-300 rounded-xl p-2 text-xs font-bold" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-black text-gray-700 uppercase mb-1">Estado</label>
+                  <select value={espEstado} onChange={(e) => setEspEstado(e.target.value as any)} className="w-full border border-gray-300 rounded-xl p-2 text-xs font-bold">
+                    <option value="borrador">Borrador</option>
+                    <option value="programado">Programado</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block text-[11px] font-black text-gray-700 uppercase mb-1">Sede / Cancha</label>
+                <input
+                  type="text"
+                  list="datalist-sedes-libalnna"
+                  value={espLugar}
+                  onChange={(e) => setEspLugar(e.target.value)}
+                  placeholder="Selecciona o escribe la cancha..."
+                  className="w-full border border-gray-300 rounded-xl p-2 text-xs font-bold"
+                />
+                <datalist id="datalist-sedes-libalnna">
+                  {sedesCatalogo.map((s) => <option key={s} value={s} />)}
+                </datalist>
+              </div>
+              <div className="flex justify-end gap-2 pt-3 border-t">
+                <button type="button" onClick={() => setModalEspecialAbierto(false)} className="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 font-black text-xs uppercase">Cancelar</button>
+                <button type="submit" disabled={guardandoEspecial} className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs uppercase">
+                  {guardandoEspecial ? 'Guardando...' : 'Crear Partido'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* PANEL GLOBAL DE LA LIGA */}
       <div className="bg-gray-900 rounded-2xl p-6 mb-8 shadow-lg text-white">

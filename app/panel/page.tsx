@@ -161,6 +161,15 @@ export default function PanelDeControl() {
             </div>
           </Link>
 
+          {/* Configuración Global, Temporadas, Sedes y Auditoría */}
+          <Link href="/panel/configuracion" className="bg-white border-2 border-gray-200 rounded-2xl p-8 hover:border-slate-800 hover:shadow-xl transition-all group flex items-center gap-6">
+            <div className="w-16 h-16 bg-slate-100 text-slate-700 rounded-full flex items-center justify-center text-3xl group-hover:bg-slate-900 group-hover:text-white transition-colors">⚙️</div>
+            <div>
+              <h2 className="text-2xl font-black text-gray-900 uppercase">Configuración</h2>
+              <p className="text-gray-500 font-medium">Temporadas, sedes, playoffs y auditoría.</p>
+            </div>
+          </Link>
+
         </div>
       ) : (
         /* Vista exclusiva para el programador si por alguna razón no alcanzó a redirigir */

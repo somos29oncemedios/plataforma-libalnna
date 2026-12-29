@@ -3,16 +3,21 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabase';
 import { ordenarCategorias } from '@/lib/categorias';
+import { comprimirImagenCliente } from '@/lib/imagen';
 
 const CATEGORIAS_DISPONIBLES = [
-  'U8', 'U10', 'U12', 'U14', 
-  'U16 Femenino', 'U16 Masculino', 'U18', 'U20', 'Libre'
+  'U8', 'U9', 'U10', 'U11', 'U12', 'U13', 'U14',
+  'U15 Femenino', 'U15 Masculino',
+  'U16 Femenino', 'U16 Masculino',
+  'U17 Femenino', 'U17 Masculino',
+  'U18', 'U19 Masculino', 'U20', 'Libre'
 ];
 
 export default function RegistroEquipos() {
   const [equipos, setEquipos] = useState<any[]>([]);
   const [nombre, setNombre] = useState('');
-  const [correoElectronico, setCorreoElectronico] = useState(''); // NUEVO: Estado para correo electrónico
+  const [nombreCorto, setNombreCorto] = useState('');
+  const [correoElectronico, setCorreoElectronico] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
   
   // 🚀 NUEVO: Estado para manejar el archivo físico de la imagen
@@ -58,15 +63,15 @@ export default function RegistroEquipos() {
     // Por defecto, conservamos la URL anterior (ya sea el link externo viejo o uno vacío)
     let urlFinal = logoUrl; 
 
-    // 🚀 JUGADA DE STORAGE: Si el usuario seleccionó un archivo nuevo, lo subimos
+    // 🚀 JUGADA DE STORAGE: Comprimir logo automáticamente y subirlo
     if (archivoLogo) {
-      const fileExt = archivoLogo.name.split('.').pop();
-      // Creamos un nombre único usando la fecha y caracteres aleatorios
+      const logoOptimizado = await comprimirImagenCliente(archivoLogo, 400, 0.85);
+      const fileExt = logoOptimizado.name.split('.').pop();
       const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from('equipos-logos')
-        .upload(fileName, archivoLogo);
+        .upload(fileName, logoOptimizado);
 
       if (uploadError) {
         setMensaje(`❌ Error al subir el escudo: ${uploadError.message}`);
@@ -74,7 +79,6 @@ export default function RegistroEquipos() {
         return;
       }
 
-      // Obtenemos la URL pública recién generada
       const { data: publicUrlData } = supabase.storage
         .from('equipos-logos')
         .getPublicUrl(fileName);
@@ -83,10 +87,12 @@ export default function RegistroEquipos() {
     }
 
     const datosEquipo = { 
-      nombre, 
-      correo_electronico: correoElectronico, // NUEVO: Guardamos el correo
-      logo_url: urlFinal, // Guardamos la URL final (vieja o nueva)
-      categorias: ordenarCategorias(categoriasSeleccionadas) 
+      nombre: nombre.trim(),
+      nombre_corto: nombreCorto.trim() || null,
+      correo_electronico: correoElectronico.trim(),
+      logo_url: urlFinal,
+      categorias: ordenarCategorias(categoriasSeleccionadas),
+      updated_at: new Date().toISOString(),
     };
 
     if (editandoId) {
@@ -115,7 +121,8 @@ export default function RegistroEquipos() {
 
   const editarEquipo = (equipo: any) => {
     setNombre(equipo.nombre);
-    setCorreoElectronico(equipo.correo_electronico || ''); // Cargar el correo existente
+    setNombreCorto(equipo.nombre_corto || '');
+    setCorreoElectronico(equipo.correo_electronico || '');
     setLogoUrl(equipo.logo_url || '');
     setArchivoLogo(null); // Limpiamos el archivo si había algo cargado en el input
     setCategoriasSeleccionadas(equipo.categorias || []);
@@ -146,6 +153,7 @@ export default function RegistroEquipos() {
 
   const limpiarFormulario = () => {
     setNombre('');
+    setNombreCorto('');
     setCorreoElectronico('');
     setLogoUrl('');
     setArchivoLogo(null);
@@ -172,10 +180,14 @@ export default function RegistroEquipos() {
         </h2>
 
         <form onSubmit={guardarEquipo} className="flex flex-col gap-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
-              <label className="block text-sm font-bold text-gray-700 mb-2">Nombre del Equipo *</label>
-              <input type="text" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej. Guerreros BBC" className="w-full border border-gray-300 p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+              <label className="block text-sm font-bold text-gray-700 mb-2">Nombre Oficial del Equipo *</label>
+              <input type="text" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej. E.B Jairo Peña E Iván Morales" className="w-full border border-gray-300 p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-2">Nombre Corto (Gráficas IG)</label>
+              <input type="text" value={nombreCorto} onChange={(e) => setNombreCorto(e.target.value)} placeholder="Ej. Jairo Peña" maxLength={20} className="w-full border border-gray-300 p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
             <div>
               <label className="block text-sm font-bold text-gray-700 mb-2">Correo Electrónico (Notificaciones)</label>

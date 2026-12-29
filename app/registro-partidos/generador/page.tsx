@@ -7,10 +7,11 @@ import { obtenerLimiteClasificados, aplicarAjustesPosiciones, esPartidoRondaRegu
 import { cargarLlavePlayoffs, LlavePlayoffs } from '@/lib/playoffs';
 import GraficaLlavePlayoffs from '@/components/GraficaLlavePlayoffs';
 import GraficaCampeon, { EquipoCampeonInfo } from '@/components/GraficaCampeon';
+import GraficaResultados from '@/components/GraficaResultados';
 
 export default function GeneradorGraficas() {
-  // Pestaña activa: 'calendario', 'posiciones', 'playoffs' o 'campeon'
-  const [modo, setModo] = useState<'calendario' | 'posiciones' | 'playoffs' | 'campeon'>('posiciones');
+  // Pestaña activa: 'calendario', 'resultados', 'posiciones', 'playoffs' o 'campeon'
+  const [modo, setModo] = useState<'calendario' | 'resultados' | 'posiciones' | 'playoffs' | 'campeon'>('posiciones');
 
   // ==========================================
   // ESTADOS DEL MODO CALENDARIO DE PARTIDOS
@@ -74,9 +75,42 @@ export default function GeneradorGraficas() {
   const [estadoFinalInfo, setEstadoFinalInfo] = useState<string>('');
   const graficaCampeonRef = useRef<HTMLDivElement>(null);
 
+  // ==========================================
+  // ESTADOS DEL MODO RESULTADOS DE JORNADA
+  // ==========================================
+  const [partidosFinalizadosRes, setPartidosFinalizadosRes] = useState<any[]>([]);
+  const [fechasResultados, setFechasResultados] = useState<string[]>([]);
+  const [fechaResultadosSel, setFechaResultadosSel] = useState('');
+  const [sedeResultadosSel, setSedeResultadosSel] = useState('');
+  const [formatoResultados, setFormatoResultados] = useState<'1080x1920' | '1080x1440'>('1080x1920');
+  const [fondoResultados, setFondoResultados] = useState('dark_premium');
+  const graficaResultadosRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     cargarPartidos();
   }, []);
+
+  useEffect(() => {
+    if (modo === 'resultados' && partidosFinalizadosRes.length === 0) {
+      supabase
+        .from('partidos')
+        .select('*, local:equipos!equipo_local_id(nombre, nombre_corto, logo_url), visitante:equipos!equipo_visitante_id(nombre, nombre_corto, logo_url)')
+        .eq('estado', 'finalizado')
+        .order('fecha', { ascending: false })
+        .order('hora', { ascending: true })
+        .then(({ data }) => {
+          if (!data) return;
+          setPartidosFinalizadosRes(data);
+          const fUnicas = Array.from(new Set(data.map((p: any) => p.fecha).filter(Boolean))) as string[];
+          setFechasResultados(fUnicas);
+          if (fUnicas.length > 0) {
+            setFechaResultadosSel(fUnicas[0]);
+            const sedesF = Array.from(new Set(data.filter((p: any) => p.fecha === fUnicas[0]).map((p: any) => p.lugar).filter(Boolean))) as string[];
+            setSedeResultadosSel(sedesF[0] || '');
+          }
+        });
+    }
+  }, [modo, partidosFinalizadosRes.length]);
 
   useEffect(() => {
     if (modo === 'campeon') {
@@ -213,7 +247,7 @@ export default function GeneradorGraficas() {
     equiposFiltrados.forEach(eq => {
       stats[eq.id] = {
         id: eq.id,
-        nombre: eq.nombre,
+        nombre: eq.nombre_corto || eq.nombre,
         logo_url: eq.logo_url,
         pj: 0,
         jg: 0,
@@ -597,6 +631,30 @@ export default function GeneradorGraficas() {
   const campeonSeleccionado = equiposCategoriaCampeon.find((e) => String(e.id) === campeonId) || null;
   const subcampeonSeleccionado = equiposCategoriaCampeon.find((e) => String(e.id) === subcampeonId) || null;
 
+  const sedesResultadosDisponibles = Array.from(
+    new Set(partidosFinalizadosRes.filter((p) => p.fecha === fechaResultadosSel).map((p) => p.lugar).filter(Boolean))
+  ) as string[];
+  const resultadosAMostrar = partidosFinalizadosRes.filter(
+    (p) => p.fecha === fechaResultadosSel && (!sedeResultadosSel || p.lugar === sedeResultadosSel)
+  );
+
+  const descargarImagenResultados = async () => {
+    if (graficaResultadosRef.current === null) return;
+    setGenerando(true);
+    try {
+      const dataUrl = await exportarElementoAPng(graficaResultadosRef.current);
+      const link = document.createElement('a');
+      link.download = `Resultados_${sedeResultadosSel || 'Jornada'}_${fechaResultadosSel}_${formatoResultados}.png`;
+      link.href = dataUrl;
+      link.click();
+    } catch (err) {
+      console.error('Error al generar gráfica de resultados', err);
+      alert('Hubo un error al generar la gráfica de resultados.');
+    } finally {
+      setGenerando(false);
+    }
+  };
+
   const sedesDisponibles = Array.from(new Set(partidos.filter(p => p.fecha === fechaSeleccionada).map(p => p.lugar).filter(Boolean))) as string[];
   const partidosDelDiaSede = partidos.filter(p => p.fecha === fechaSeleccionada && p.lugar === sedeSeleccionada);
   const limitePartidosPorImagen = 4;
@@ -635,13 +693,23 @@ export default function GeneradorGraficas() {
         <div className="flex bg-white p-1.5 rounded-2xl shadow-sm border border-gray-200">
           <button
             onClick={() => setModo('calendario')}
-            className={`flex-1 py-3 px-4 rounded-xl font-black text-xs md:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
+            className={`flex-1 py-3 px-3 rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${
               modo === 'calendario'
                 ? 'bg-blue-600 text-white shadow-md'
                 : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
             }`}
           >
-            <span>📅</span> Calendario de Juegos
+            <span>📅</span> Calendario
+          </button>
+          <button
+            onClick={() => setModo('resultados')}
+            className={`flex-1 py-3 px-3 rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${
+              modo === 'resultados'
+                ? 'bg-emerald-600 text-white shadow-md'
+                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+            }`}
+          >
+            <span>📊</span> Resultados
           </button>
           <button
             onClick={() => setModo('posiciones')}
@@ -829,6 +897,61 @@ export default function GeneradorGraficas() {
                   )}
                 </div>
               )}
+            </>
+          ) : modo === 'resultados' ? (
+            /* CONTROLES PARA RESULTADOS DE JORNADA */
+            <>
+              <h2 className="text-xl font-black text-gray-900 uppercase mb-4 flex items-center gap-2">
+                <span>📊</span> Resultados de Jornada
+              </h2>
+              <div className="flex flex-col gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase mb-1">1. Fecha</label>
+                  <select
+                    className="w-full border-2 border-gray-300 rounded-xl p-2.5 font-bold text-sm"
+                    value={fechaResultadosSel}
+                    onChange={(e) => {
+                      const f = e.target.value;
+                      setFechaResultadosSel(f);
+                      const sedesF = Array.from(new Set(partidosFinalizadosRes.filter((p) => p.fecha === f).map((p) => p.lugar).filter(Boolean))) as string[];
+                      setSedeResultadosSel(sedesF[0] || '');
+                    }}
+                  >
+                    {fechasResultados.map((f) => <option key={f} value={f}>{formatearFechaParaSelect(f)}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 uppercase mb-1">2. Sede / Cancha</label>
+                  <select
+                    className="w-full border-2 border-gray-300 rounded-xl p-2.5 font-bold text-sm"
+                    value={sedeResultadosSel}
+                    onChange={(e) => setSedeResultadosSel(e.target.value)}
+                  >
+                    {sedesResultadosDisponibles.map((s) => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={() => setFormatoResultados('1080x1920')} className={`py-2 rounded-xl font-black text-xs uppercase border-2 ${formatoResultados === '1080x1920' ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-gray-200 text-gray-600'}`}>
+                    📱 Historia
+                  </button>
+                  <button type="button" onClick={() => setFormatoResultados('1080x1440')} className={`py-2 rounded-xl font-black text-xs uppercase border-2 ${formatoResultados === '1080x1440' ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-gray-200 text-gray-600'}`}>
+                    🖼️ Feed
+                  </button>
+                </div>
+                <select className="w-full border-2 border-gray-300 rounded-xl p-2.5 font-bold text-sm" value={fondoResultados} onChange={(e) => setFondoResultados(e.target.value)}>
+                  <option value="dark_premium">🏀 Dark Mode Premium</option>
+                  <option value="/fondo-amarillo.png">🟡 Fondo Amarillo Oficial</option>
+                  <option value="/fondo-azul.png">🔵 Fondo Azul Oficial</option>
+                  <option value="/fondo-verde.png">🟢 Fondo Verde Oficial</option>
+                </select>
+                <button
+                  onClick={descargarImagenResultados}
+                  disabled={generando || resultadosAMostrar.length === 0}
+                  className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 text-white font-black py-4 rounded-xl shadow-lg uppercase text-sm"
+                >
+                  {generando ? 'Generando PNG...' : `📥 Descargar Resultados (${formatoResultados})`}
+                </button>
+              </div>
             </>
           ) : modo === 'posiciones' ? (
             /* CONTROLES PARA TABLA DE POSICIONES */
@@ -1513,6 +1636,26 @@ export default function GeneradorGraficas() {
                     );
                   })}
                 </div>
+              </div>
+            </div>
+          ) : modo === 'resultados' ? (
+            /* LIENZO DE RESULTADOS DE JORNADA */
+            <div
+              style={{
+                transform: formatoResultados === '1080x1920' ? 'scale(0.38)' : 'scale(0.48)',
+                transformOrigin: 'center center',
+              }}
+              className="flex justify-center items-center my-auto"
+            >
+              <div ref={graficaResultadosRef}>
+                <GraficaResultados
+                  fechaTexto={formatearFechaCabecera(fechaResultadosSel)}
+                  sede={sedeResultadosSel}
+                  partidos={resultadosAMostrar}
+                  esStory={formatoResultados === '1080x1920'}
+                  fondo={fondoResultados}
+                  tituloFase={tituloFase}
+                />
               </div>
             </div>
           ) : modo === 'posiciones' ? (

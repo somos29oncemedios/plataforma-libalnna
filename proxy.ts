@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   // Buscamos si el usuario tiene la credencial de sesión activa
   const credencial = request.cookies.get('sb-access-token')?.value || request.cookies.get('libalnna_admin')?.value;
 
@@ -21,6 +21,6 @@ export const config = {
     '/registro-jugadores/:path*',
     '/mesa-tecnica/:path*',
     '/registro-partidos/:path*',
-    '/programar-partidos/:path*', // 🚀 Añadimos el panel de emparejamientos
+    '/programar-partidos/:path*',
   ],
 };

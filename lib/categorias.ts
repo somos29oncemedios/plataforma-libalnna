@@ -131,3 +131,87 @@ export function aplicarAjustesPosiciones<T>(categoria: string, tabla: T[]): T[] 
   return tabla;
 }
 
+/**
+ * Ordenamiento oficial FIBA completo para nuevas temporadas (2027-1+):
+ * 1. Puntos en tabla (PTS)
+ * 2. Puntos en enfrentamientos directos entre equipos empatados (H2H PTS)
+ * 3. Diferencia de puntos en enfrentamientos directos (H2H DIF)
+ * 4. Diferencia de puntos general (DIF = PF - PC)
+ * 5. Puntos a favor general (PF)
+ */
+export function ordenarTablaPosicionesFIBA<T extends { id: number; pts: number; pf: number; pc: number }>(
+  statsList: T[],
+  partidosRegulares: any[]
+): T[] {
+  const porPuntos: Record<number, T[]> = {};
+  statsList.forEach((eq) => {
+    if (!porPuntos[eq.pts]) porPuntos[eq.pts] = [];
+    porPuntos[eq.pts].push(eq);
+  });
+
+  const resultado: T[] = [];
+  Object.keys(porPuntos)
+    .map(Number)
+    .sort((a, b) => b - a)
+    .forEach((ptsNivel) => {
+      const grupo = porPuntos[ptsNivel];
+      if (grupo.length <= 1) {
+        resultado.push(...grupo);
+        return;
+      }
+
+      const ids = grupo.map((g) => g.id);
+      const h2hPts: Record<number, number> = {};
+      const h2hDif: Record<number, number> = {};
+      ids.forEach((id) => {
+        h2hPts[id] = 0;
+        h2hDif[id] = 0;
+      });
+
+      partidosRegulares.forEach((p) => {
+        if (!ids.includes(p.equipo_local_id) || !ids.includes(p.equipo_visitante_id)) return;
+        const pl = p.puntos_local || 0;
+        const pv = p.puntos_visitante || 0;
+        h2hDif[p.equipo_local_id] += pl - pv;
+        h2hDif[p.equipo_visitante_id] += pv - pl;
+
+        const tipo = p.tipo_cierre || 'normal';
+        if (tipo === 'forfeit_local' || tipo === 'mesa_local') {
+          h2hPts[p.equipo_visitante_id] += 2;
+        } else if (tipo === 'forfeit_visitante' || tipo === 'mesa_visitante') {
+          h2hPts[p.equipo_local_id] += 2;
+        } else if (tipo === 'doble_forfeit') {
+          // 0 pts
+        } else if (tipo === 'default_local') {
+          h2hPts[p.equipo_visitante_id] += 2;
+          h2hPts[p.equipo_local_id] += 1;
+        } else if (tipo === 'default_visitante') {
+          h2hPts[p.equipo_local_id] += 2;
+          h2hPts[p.equipo_visitante_id] += 1;
+        } else if (pl > pv) {
+          h2hPts[p.equipo_local_id] += 2;
+          h2hPts[p.equipo_visitante_id] += 1;
+        } else if (pv > pl) {
+          h2hPts[p.equipo_visitante_id] += 2;
+          h2hPts[p.equipo_local_id] += 1;
+        } else {
+          h2hPts[p.equipo_local_id] += 1;
+          h2hPts[p.equipo_visitante_id] += 1;
+        }
+      });
+
+      grupo.sort((a, b) => {
+        if (h2hPts[b.id] !== h2hPts[a.id]) return h2hPts[b.id] - h2hPts[a.id];
+        if (h2hDif[b.id] !== h2hDif[a.id]) return h2hDif[b.id] - h2hDif[a.id];
+        const difA = a.pf - a.pc;
+        const difB = b.pf - b.pc;
+        if (difB !== difA) return difB - difA;
+        return b.pf - a.pf;
+      });
+
+      resultado.push(...grupo);
+    });
+
+  return resultado;
+}
+

@@ -2,10 +2,24 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { supabase } from '@/app/supabase';
 
 export default function Navbar() {
   // Atrapamos la ruta actual para saber qué ícono iluminar
   const pathname = usePathname();
+  const [playoffsPublicos, setPlayoffsPublicos] = useState(false);
+
+  useEffect(() => {
+    supabase
+      .from('configuracion_liga')
+      .select('valor')
+      .eq('clave', 'playoffs_publicos')
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data?.valor?.habilitado) setPlayoffsPublicos(true);
+      });
+  }, []);
 
   return (
     <>
@@ -28,6 +42,9 @@ export default function Navbar() {
             <Link href="/calendario" className={`transition-colors ${pathname === '/calendario' ? 'text-blue-600' : 'hover:text-gray-500'}`}>PARTIDOS</Link>
             <Link href="/equipos" className={`transition-colors ${pathname === '/equipos' ? 'text-blue-600' : 'hover:text-gray-500'}`}>EQUIPOS</Link>
             <Link href="/posiciones" className={`transition-colors ${pathname === '/posiciones' ? 'text-blue-600' : 'hover:text-gray-500'}`}>POSICIONES</Link>
+            {playoffsPublicos && (
+              <Link href="/playoffs" className={`transition-colors ${pathname === '/playoffs' ? 'text-amber-600 font-black' : 'hover:text-gray-500'}`}>PLAYOFFS</Link>
+            )}
           </div>
           
           {/* Botón VIP Panel (Siempre visible, ícono discreto) */}
