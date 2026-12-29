@@ -152,6 +152,15 @@ export default function PanelDeControl() {
             </div>
           </Link>
 
+          {/* Registro y Control de Entrenadores (Temporada 2027-1) */}
+          <Link href="/panel/entrenadores" className="bg-white border-2 border-gray-200 rounded-2xl p-8 hover:border-indigo-500 hover:shadow-xl transition-all group flex items-center gap-6">
+            <div className="w-16 h-16 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center text-3xl group-hover:bg-indigo-600 group-hover:text-white transition-colors">🧑‍🏫</div>
+            <div>
+              <h2 className="text-2xl font-black text-gray-900 uppercase">Entrenadores</h2>
+              <p className="text-gray-500 font-medium">Planillas, cuerpo técnico y accesos 2027-1.</p>
+            </div>
+          </Link>
+
         </div>
       ) : (
         /* Vista exclusiva para el programador si por alguna razón no alcanzó a redirigir */
