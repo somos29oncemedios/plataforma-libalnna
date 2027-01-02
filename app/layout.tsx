@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Libalnna - Plataforma de Estadísticas",
@@ -13,9 +20,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es">
+    <html lang="es" className={inter.variable}>
       {/* Ajuste Móvil: Se agregó pb-20 md:pb-0 para que el contenido respire sobre la App Bar flotante */}
-      <body className="bg-libalnna-light text-libalnna-dark min-h-screen pb-20 md:pb-0">
+      <body className="font-sans antialiased bg-libalnna-light text-libalnna-dark min-h-screen pb-20 md:pb-0">
         <Navbar />
         {children}
       </body>
