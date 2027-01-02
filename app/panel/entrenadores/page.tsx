@@ -173,10 +173,10 @@ export default function PanelEntrenadoresPage() {
       {/* Cabecera */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
         <div>
-          <span className="inline-block bg-blue-100 text-blue-800 text-xs font-black uppercase tracking-widest px-3 py-1 rounded-full mb-2">
+          <span className="inline-block bg-libalnna-blue/10 text-libalnna-blue text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-2">
             Temporada 2027-1 • Administración
           </span>
-          <h1 className="text-3xl font-black text-gray-900 uppercase tracking-tight">
+          <h1 className="text-3xl md:text-4xl text-libalnna-dark uppercase">
             Panel de Entrenadores y Cuerpo Técnico
           </h1>
           <p className="text-gray-500 text-sm font-medium mt-1">
@@ -187,7 +187,7 @@ export default function PanelEntrenadoresPage() {
           <button
             type="button"
             onClick={copiarEnlacePublico}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-black text-xs uppercase px-4 py-2.5 rounded-xl shadow-sm transition-colors"
+            className="bg-libalnna-blue hover:bg-[#005fa6] text-white font-bold text-xs uppercase px-4 py-2.5 rounded-xl shadow-xs transition-colors cursor-pointer"
           >
             {copiadoEnlace ? '✅ ¡Enlace Copiado!' : '🔗 Copiar Enlace de Registro'}
           </button>

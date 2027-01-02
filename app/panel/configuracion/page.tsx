@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { IconTrophy } from '@/components/BrandIcons';
 
 export default function ConfiguracionLigaPage() {
   const [temporadas, setTemporadas] = useState<any[]>([]);
@@ -143,10 +144,10 @@ export default function ConfiguracionLigaPage() {
     <main className="container mx-auto py-8 px-4 max-w-6xl space-y-8">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <span className="inline-block bg-slate-900 text-amber-400 text-xs font-black uppercase tracking-widest px-3 py-1 rounded-full mb-2">
+          <span className="inline-block bg-libalnna-dark text-libalnna-yellow text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-2">
             Centro de Control LIBALNNA
           </span>
-          <h1 className="text-3xl font-black text-gray-900 uppercase tracking-tight">
+          <h1 className="text-3xl md:text-4xl text-libalnna-dark uppercase">
             Configuración, Temporadas y Sedes
           </h1>
           <p className="text-gray-500 text-sm font-medium mt-1">
@@ -155,23 +156,26 @@ export default function ConfiguracionLigaPage() {
         </div>
         <Link
           href="/panel"
-          className="bg-gray-200 hover:bg-gray-300 text-gray-800 font-black text-xs uppercase px-4 py-2.5 rounded-xl transition-colors self-start"
+          className="bg-white border border-gray-200 hover:border-libalnna-dark text-libalnna-dark font-bold text-xs uppercase px-4 py-2.5 rounded-xl transition-colors self-start"
         >
           ← Volver al Panel
         </Link>
       </div>
 
       {cargando ? (
-        <div className="bg-white rounded-3xl border border-gray-200 p-16 text-center text-gray-400 font-black uppercase animate-pulse">
+        <div className="bg-white rounded-3xl border border-gray-200 p-16 text-center text-gray-400 font-bold uppercase animate-pulse">
           Cargando configuración...
         </div>
       ) : (
         <>
           {/* 1. INTERRUPTOR PLAYOFFS PÚBLICOS */}
-          <section className="bg-white rounded-3xl border-2 border-amber-200 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <section className="bg-white rounded-2xl border border-gray-200 border-l-4 border-l-libalnna-yellow p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-lg font-black text-gray-900 uppercase flex items-center gap-2">
-                <span>🏆</span> Visibilidad Pública de Llave de Playoffs (/playoffs)
+              <h2 className="text-xl text-libalnna-dark uppercase flex items-center gap-2.5">
+                <span className="w-9 h-9 rounded-lg bg-libalnna-yellow/20 text-libalnna-dark inline-flex items-center justify-center shrink-0">
+                  <IconTrophy className="w-5 h-5" />
+                </span>
+                Visibilidad Pública de Llave de Playoffs (/playoffs)
               </h2>
               <p className="text-xs text-gray-600 font-medium mt-1">
                 {playoffsPublicos

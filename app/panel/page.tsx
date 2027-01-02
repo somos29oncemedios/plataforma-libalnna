@@ -4,6 +4,20 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../supabase';
+import {
+  LibalnnaBrandBar,
+  IconShield,
+  IconJersey,
+  IconCalendar,
+  IconTimer,
+  IconCamera,
+  IconTrophy,
+  IconUsers,
+  IconClipboard,
+  IconSettings,
+  IconLogout,
+  IconArrowRight,
+} from '@/components/BrandIcons';
 
 export default function PanelDeControl() {
   const router = useRouter();
@@ -29,17 +43,15 @@ export default function PanelDeControl() {
         .eq('id', user.id)
         .single();
 
-      // 🚀 JUGADA DE FRANQUICIA: Normalizamos el rol y aplicamos el salvavidas del Super Admin
-      let rolAsignado = 'programador'; // Rol por defecto por seguridad
+      // Normalizamos el rol y aplicamos el salvavidas del Super Admin
+      let rolAsignado = 'programador';
 
       if (perfil && perfil.rol) {
-        // Limpiamos espacios y mayúsculas accidentales de la base de datos
         rolAsignado = perfil.rol.toLowerCase().trim();
       } else if (user.user_metadata?.rol) {
         rolAsignado = String(user.user_metadata.rol).toLowerCase().trim();
       }
       
-      // Si la base de datos falla (por RLS u otro error), pero eres tú, forzamos el acceso total
       if (user.email === 'somos29once@gmail.com') {
         rolAsignado = 'admin';
       }
@@ -71,122 +83,155 @@ export default function PanelDeControl() {
     window.location.href = '/login';
   };
 
-  // Mientras valida el rol, mostramos pantalla limpia sin mostrar botones prohibidos
   if (cargandoRol) {
     return (
       <div className="min-h-[75vh] flex items-center justify-center">
-        <p className="text-xl font-bold text-gray-600 animate-pulse">Cargando panel seguro...</p>
+        <p className="text-lg font-semibold text-libalnna-dark/70 animate-pulse">Cargando panel seguro...</p>
       </div>
     );
   }
 
+  const modulosAdmin = [
+    {
+      href: '/registro-equipos',
+      titulo: 'Clubes',
+      desc: 'Crear, editar o eliminar equipos.',
+      Icon: IconShield,
+      accentBorder: 'border-l-libalnna-blue hover:border-libalnna-blue/60',
+      iconBox: 'bg-libalnna-blue/10 text-libalnna-blue group-hover:bg-libalnna-blue group-hover:text-white',
+    },
+    {
+      href: '/registro-jugadores',
+      titulo: 'Atletas',
+      desc: 'Fichajes y gestión de plantillas.',
+      Icon: IconJersey,
+      accentBorder: 'border-l-libalnna-blue hover:border-libalnna-blue/60',
+      iconBox: 'bg-libalnna-blue/10 text-libalnna-blue group-hover:bg-libalnna-blue group-hover:text-white',
+    },
+    {
+      href: '/registro-partidos',
+      titulo: 'Calendario',
+      desc: 'Programar, editar o eliminar partidos.',
+      Icon: IconCalendar,
+      accentBorder: 'border-l-libalnna-green hover:border-libalnna-green/60',
+      iconBox: 'bg-libalnna-green/10 text-libalnna-green group-hover:bg-libalnna-green group-hover:text-white',
+    },
+    {
+      href: '/mesa-tecnica',
+      titulo: 'Mesa Técnica (Live)',
+      desc: 'Llevar puntos, faltas y tiempos en vivo.',
+      Icon: IconTimer,
+      accentBorder: 'border-l-libalnna-yellow hover:border-libalnna-yellow/70',
+      iconBox: 'bg-libalnna-yellow/20 text-libalnna-dark group-hover:bg-libalnna-yellow group-hover:text-libalnna-dark',
+    },
+    {
+      href: '/registro-partidos/generador',
+      titulo: 'Gráficas IG',
+      desc: 'Exportar calendarios, tablas y llaves para Instagram.',
+      Icon: IconCamera,
+      accentBorder: 'border-l-libalnna-red hover:border-libalnna-red/60',
+      iconBox: 'bg-libalnna-red/10 text-libalnna-red group-hover:bg-libalnna-red group-hover:text-white',
+    },
+    {
+      href: '/panel/playoffs',
+      titulo: 'Llave Playoffs',
+      desc: 'Cruces de Cuartos, Semis y Final (U10, U12, U14).',
+      Icon: IconTrophy,
+      accentBorder: 'border-l-libalnna-yellow hover:border-libalnna-yellow/70',
+      iconBox: 'bg-libalnna-yellow/20 text-libalnna-dark group-hover:bg-libalnna-yellow group-hover:text-libalnna-dark',
+    },
+    {
+      href: '/panel/usuarios',
+      titulo: 'Usuarios',
+      desc: 'Gestionar accesos y crear cuentas.',
+      Icon: IconUsers,
+      accentBorder: 'border-l-libalnna-dark hover:border-libalnna-dark/60',
+      iconBox: 'bg-libalnna-dark/10 text-libalnna-dark group-hover:bg-libalnna-dark group-hover:text-white',
+    },
+    {
+      href: '/panel/entrenadores',
+      titulo: 'Entrenadores',
+      desc: 'Planillas, cuerpo técnico y accesos 2027-1.',
+      Icon: IconClipboard,
+      accentBorder: 'border-l-libalnna-blue hover:border-libalnna-blue/60',
+      iconBox: 'bg-libalnna-blue/10 text-libalnna-blue group-hover:bg-libalnna-blue group-hover:text-white',
+    },
+    {
+      href: '/panel/configuracion',
+      titulo: 'Configuración',
+      desc: 'Temporadas, sedes, playoffs y auditoría.',
+      Icon: IconSettings,
+      accentBorder: 'border-l-libalnna-dark hover:border-libalnna-dark/60',
+      iconBox: 'bg-libalnna-dark/10 text-libalnna-dark group-hover:bg-libalnna-dark group-hover:text-white',
+    },
+  ];
+
   return (
-    <main className="container mx-auto py-12 px-4 max-w-5xl">
-      {/* Cabecera del Panel */}
-      <div className="flex flex-col md:flex-row justify-between items-center bg-gray-900 rounded-2xl p-8 mb-10 shadow-lg">
-        <div>
-          <h1 className="text-3xl font-black text-white uppercase tracking-tight">Panel de Control</h1>
-          <p className="text-blue-400 font-medium mt-1">Usuario: {usuario} ({rol === 'admin' ? 'Administrador' : 'Programador'})</p>
+    <main className="container mx-auto py-10 px-4 max-w-5xl">
+      {/* Cabecera Corporativa LIBALNNA */}
+      <div className="bg-libalnna-dark rounded-2xl overflow-hidden mb-10 shadow-lg border border-black/10">
+        <LibalnnaBrandBar className="h-1.5" />
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 p-7 md:p-8">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-libalnna-yellow mb-1">
+              LIBALNNA · Gestión Oficial
+            </p>
+            <h1 className="text-3xl md:text-4xl text-white uppercase">Panel de Control</h1>
+            <p className="text-gray-300 text-sm font-medium mt-1">
+              {usuario}{' '}
+              <span className="inline-block ml-1.5 px-2 py-0.5 rounded bg-white/10 text-white text-xs font-semibold">
+                {rol === 'admin' ? 'Administrador' : 'Programador'}
+              </span>
+            </p>
+          </div>
+          <button
+            onClick={cerrarSesion}
+            className="inline-flex items-center gap-2 bg-libalnna-red hover:bg-[#c80039] text-white text-sm font-semibold py-2.5 px-5 rounded-xl transition-colors shadow-sm cursor-pointer"
+          >
+            <IconLogout className="w-4 h-4" />
+            Cerrar Sesión
+          </button>
         </div>
-        <button onClick={cerrarSesion} className="mt-4 md:mt-0 bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-6 rounded-lg transition-colors">
-          Cerrar Sesión
-        </button>
       </div>
 
       {/* Cuadrícula de herramientas (Solo para administradores generales) */}
       {rol === 'admin' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          
-          {/* Gestión de Equipos */}
-          <Link href="/registro-equipos" className="bg-white border-2 border-gray-200 rounded-2xl p-8 hover:border-blue-500 hover:shadow-xl transition-all group flex items-center gap-6">
-            <div className="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-3xl group-hover:bg-blue-600 group-hover:text-white transition-colors">🛡️</div>
-            <div>
-              <h2 className="text-2xl font-black text-gray-900 uppercase">Clubes</h2>
-              <p className="text-gray-500 font-medium">Crear, editar o eliminar equipos.</p>
-            </div>
-          </Link>
-
-          {/* Gestión de Jugadores */}
-          <Link href="/registro-jugadores" className="bg-white border-2 border-gray-200 rounded-2xl p-8 hover:border-blue-500 hover:shadow-xl transition-all group flex items-center gap-6">
-            <div className="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-3xl group-hover:bg-blue-600 group-hover:text-white transition-colors">⛹️‍♂️</div>
-            <div>
-              <h2 className="text-2xl font-black text-gray-900 uppercase">Atletas</h2>
-              <p className="text-gray-500 font-medium">Fichajes y gestión de plantillas.</p>
-            </div>
-          </Link>
-
-          {/* Programación de Partidos */}
-          <Link href="/registro-partidos" className="bg-white border-2 border-gray-200 rounded-2xl p-8 hover:border-green-500 hover:shadow-xl transition-all group flex items-center gap-6">
-            <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-3xl group-hover:bg-green-600 group-hover:text-white transition-colors">📅</div>
-            <div>
-              <h2 className="text-2xl font-black text-gray-900 uppercase">Calendario</h2>
-              <p className="text-gray-500 font-medium">Programar, editar o eliminar partidos.</p>
-            </div>
-          </Link>
-
-          {/* Mesa Técnica */}
-          <Link href="/mesa-tecnica" className="bg-white border-2 border-gray-200 rounded-2xl p-8 hover:border-yellow-500 hover:shadow-xl transition-all group flex items-center gap-6 bg-gradient-to-r hover:from-white hover:to-yellow-50">
-            <div className="w-16 h-16 bg-yellow-100 text-yellow-600 rounded-full flex items-center justify-center text-3xl group-hover:bg-yellow-500 group-hover:text-white transition-colors">⏱️</div>
-            <div>
-              <h2 className="text-2xl font-black text-gray-900 uppercase">Mesa Técnica (Live)</h2>
-              <p className="text-gray-500 font-medium">Llevar puntos, faltas y tiempos en vivo.</p>
-            </div>
-          </Link>
-
-          {/* Generador de Gráficas */}
-          <Link href="/registro-partidos/generador" className="bg-white border-2 border-gray-200 rounded-2xl p-8 hover:border-pink-500 hover:shadow-xl transition-all group flex items-center gap-6">
-            <div className="w-16 h-16 bg-pink-100 text-pink-600 rounded-full flex items-center justify-center text-3xl group-hover:bg-pink-600 group-hover:text-white transition-colors">📸</div>
-            <div>
-              <h2 className="text-2xl font-black text-gray-900 uppercase">Gráficas IG</h2>
-              <p className="text-gray-500 font-medium">Exportar calendarios, tablas y llaves para Instagram.</p>
-            </div>
-          </Link>
-
-          {/* Llave de Playoffs (Solo Admin) */}
-          <Link href="/panel/playoffs" className="bg-white border-2 border-gray-200 rounded-2xl p-8 hover:border-amber-500 hover:shadow-xl transition-all group flex items-center gap-6">
-            <div className="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center text-3xl group-hover:bg-amber-500 group-hover:text-white transition-colors">🏆</div>
-            <div>
-              <h2 className="text-2xl font-black text-gray-900 uppercase">Llave Playoffs</h2>
-              <p className="text-gray-500 font-medium">Cruces de Cuartos, Semis y Final (U10, U12, U14).</p>
-            </div>
-          </Link>
-
-          {/* Gestión de Usuarios */}
-          <Link href="/panel/usuarios" className="bg-white border-2 border-gray-200 rounded-2xl p-8 hover:border-purple-500 hover:shadow-xl transition-all group flex items-center gap-6">
-            <div className="w-16 h-16 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center text-3xl group-hover:bg-purple-600 group-hover:text-white transition-colors">👥</div>
-            <div>
-              <h2 className="text-2xl font-black text-gray-900 uppercase">Usuarios</h2>
-              <p className="text-gray-500 font-medium">Gestionar accesos y crear cuentas.</p>
-            </div>
-          </Link>
-
-          {/* Registro y Control de Entrenadores (Temporada 2027-1) */}
-          <Link href="/panel/entrenadores" className="bg-white border-2 border-gray-200 rounded-2xl p-8 hover:border-indigo-500 hover:shadow-xl transition-all group flex items-center gap-6">
-            <div className="w-16 h-16 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center text-3xl group-hover:bg-indigo-600 group-hover:text-white transition-colors">🧑‍🏫</div>
-            <div>
-              <h2 className="text-2xl font-black text-gray-900 uppercase">Entrenadores</h2>
-              <p className="text-gray-500 font-medium">Planillas, cuerpo técnico y accesos 2027-1.</p>
-            </div>
-          </Link>
-
-          {/* Configuración Global, Temporadas, Sedes y Auditoría */}
-          <Link href="/panel/configuracion" className="bg-white border-2 border-gray-200 rounded-2xl p-8 hover:border-slate-800 hover:shadow-xl transition-all group flex items-center gap-6">
-            <div className="w-16 h-16 bg-slate-100 text-slate-700 rounded-full flex items-center justify-center text-3xl group-hover:bg-slate-900 group-hover:text-white transition-colors">⚙️</div>
-            <div>
-              <h2 className="text-2xl font-black text-gray-900 uppercase">Configuración</h2>
-              <p className="text-gray-500 font-medium">Temporadas, sedes, playoffs y auditoría.</p>
-            </div>
-          </Link>
-
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {modulosAdmin.map(({ href, titulo, desc, Icon, accentBorder, iconBox }) => (
+            <Link
+              key={href}
+              href={href}
+              className={`bg-white border border-gray-200/90 border-l-4 ${accentBorder} rounded-2xl p-6 hover:shadow-lg transition-all group flex items-center gap-5`}
+            >
+              <div
+                className={`w-14 h-14 rounded-xl shrink-0 flex items-center justify-center transition-colors ${iconBox}`}
+              >
+                <Icon className="w-7 h-7" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-2xl text-libalnna-dark uppercase leading-tight">{titulo}</h2>
+                <p className="text-gray-500 text-sm font-medium mt-0.5">{desc}</p>
+              </div>
+              <IconArrowRight className="w-5 h-5 text-gray-300 group-hover:text-libalnna-dark group-hover:translate-x-0.5 transition-all shrink-0" />
+            </Link>
+          ))}
         </div>
       ) : (
         /* Vista exclusiva para el programador si por alguna razón no alcanzó a redirigir */
-        <div className="bg-white border-2 border-green-200 rounded-2xl p-10 text-center shadow-lg">
-          <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-4xl mx-auto mb-4">📅</div>
-          <h2 className="text-2xl font-black text-gray-900 uppercase mb-2">Panel de Programación</h2>
-          <p className="text-gray-600 mb-6">Tienes acceso exclusivo para gestionar el calendario y los emparejamientos de la liga.</p>
-          <Link href="/registro-partidos" className="inline-block bg-green-600 hover:bg-green-700 text-white font-black py-3 px-8 rounded-xl transition-colors uppercase tracking-wide">
-            Ir a Crear Calendario ➔
+        <div className="bg-white border border-gray-200 border-t-4 border-t-libalnna-green rounded-2xl p-10 text-center shadow-lg">
+          <div className="w-16 h-16 bg-libalnna-green/10 text-libalnna-green rounded-xl flex items-center justify-center mx-auto mb-4">
+            <IconCalendar className="w-8 h-8" />
+          </div>
+          <h2 className="text-3xl text-libalnna-dark uppercase mb-2">Panel de Programación</h2>
+          <p className="text-gray-600 mb-6">
+            Tienes acceso exclusivo para gestionar el calendario y los emparejamientos de la liga.
+          </p>
+          <Link
+            href="/registro-partidos"
+            className="inline-flex items-center gap-2 bg-libalnna-green hover:bg-[#008f32] text-white font-bold py-3 px-8 rounded-xl transition-colors uppercase tracking-wide text-sm"
+          >
+            Ir a Crear Calendario
+            <IconArrowRight className="w-4 h-4" />
           </Link>
         </div>
       )}
