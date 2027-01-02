@@ -4,6 +4,14 @@ import { Resend } from 'resend';
 
 const ADMIN_NOTIFY_EMAIL = process.env.ADMIN_NOTIFY_EMAIL || 'mediosmoises@gmail.com';
 
+function getResendApiKey(): string {
+  return String(process.env.RESEND_API_KEY || '')
+    .trim()
+    .replace(/^RESEND_API_KEY=/i, '')
+    .replace(/^['"]|['"]$/g, '')
+    .trim();
+}
+
 function escapeHtml(val: unknown): string {
   return String(val ?? '')
     .replace(/&/g, '&amp;')
@@ -14,13 +22,14 @@ function escapeHtml(val: unknown): string {
 }
 
 async function notificarRegistroEntrenador(entrenador: any, originUrl: string): Promise<boolean> {
-  if (!process.env.RESEND_API_KEY) {
+  const apiKey = getResendApiKey();
+  if (!apiKey) {
     console.warn('RESEND_API_KEY no configurada; se omitió el correo de notificación.');
     return false;
   }
 
   try {
-    const resend = new Resend(process.env.RESEND_API_KEY);
+    const resend = new Resend(apiKey);
     const panelUrl = `${originUrl.replace(/\/$/, '')}/panel/entrenadores`;
     const nombreCompleto = `${entrenador.nombres} ${entrenador.apellidos}`.trim();
     const categoriasTexto = Array.isArray(entrenador.categorias_posibles)
@@ -114,12 +123,13 @@ async function notificarAprobacionEntrenador(
   passwordInicial: string,
   originUrl: string
 ): Promise<boolean> {
-  if (!process.env.RESEND_API_KEY || !entrenador?.correo_electronico) {
+  const apiKey = getResendApiKey();
+  if (!apiKey || !entrenador?.correo_electronico) {
     return false;
   }
 
   try {
-    const resend = new Resend(process.env.RESEND_API_KEY);
+    const resend = new Resend(apiKey);
     const loginUrl = `${originUrl.replace(/\/$/, '')}/login`;
     const nombreCompleto = `${entrenador.nombres} ${entrenador.apellidos}`.trim();
 

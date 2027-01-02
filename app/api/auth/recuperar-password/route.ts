@@ -45,8 +45,14 @@ export async function POST(request: Request) {
     });
 
     // Por seguridad nunca revelamos si el correo existe o no en la base de datos
-    if (!error && data?.properties?.action_link && process.env.RESEND_API_KEY) {
-      const resend = new Resend(process.env.RESEND_API_KEY);
+    const apiKey = String(process.env.RESEND_API_KEY || '')
+      .trim()
+      .replace(/^RESEND_API_KEY=/i, '')
+      .replace(/^['"]|['"]$/g, '')
+      .trim();
+
+    if (!error && data?.properties?.action_link && apiKey) {
+      const resend = new Resend(apiKey);
       const actionLink = data.properties.action_link;
 
       const html = `
