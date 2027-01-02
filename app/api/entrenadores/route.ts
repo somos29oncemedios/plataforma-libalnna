@@ -1,5 +1,113 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { Resend } from 'resend';
+
+const ADMIN_NOTIFY_EMAIL = process.env.ADMIN_NOTIFY_EMAIL || 'mediosmoises@gmail.com';
+
+function escapeHtml(val: unknown): string {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+async function notificarRegistroEntrenador(entrenador: any, originUrl: string): Promise<boolean> {
+  if (!process.env.RESEND_API_KEY) {
+    console.warn('RESEND_API_KEY no configurada; se omitió el correo de notificación.');
+    return false;
+  }
+
+  try {
+    const resend = new Resend(process.env.RESEND_API_KEY);
+    const panelUrl = `${originUrl.replace(/\/$/, '')}/panel/entrenadores`;
+    const nombreCompleto = `${entrenador.nombres} ${entrenador.apellidos}`.trim();
+    const categoriasTexto = Array.isArray(entrenador.categorias_posibles)
+      ? entrenador.categorias_posibles.join(', ')
+      : '';
+
+    const html = `
+      <div style="font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 14px; overflow: hidden; background-color: #ffffff;">
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="height: 6px; border-collapse: collapse;">
+          <tr>
+            <td style="background-color: #0074c9; width: 25%;"></td>
+            <td style="background-color: #ffc306; width: 25%;"></td>
+            <td style="background-color: #ed0044; width: 25%;"></td>
+            <td style="background-color: #00a83c; width: 25%;"></td>
+          </tr>
+        </table>
+        <div style="background-color: #24282b; color: #ffffff; padding: 22px 26px;">
+          <p style="margin: 0 0 4px 0; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #ffc306; font-weight: 700;">
+            LIBALNNA • Temporada ${escapeHtml(entrenador.temporada || '2027-1')}
+          </p>
+          <h1 style="margin: 0; font-size: 22px; text-transform: uppercase; letter-spacing: 0.5px;">
+            Nuevo Entrenador Registrado
+          </h1>
+        </div>
+        <div style="padding: 24px 26px; color: #24282b;">
+          <p style="margin: 0 0 16px 0; font-size: 14px; color: #4b5563;">
+            Se ha recibido una nueva solicitud de pre-registro (Etapa 1) pendiente de revisión administrativa:
+          </p>
+          <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; font-size: 13px; border: 1px solid #e5e7eb; border-radius: 8px;">
+            <tr style="border-bottom: 1px solid #f1f5f9;">
+              <td style="padding: 10px 12px; color: #64748b; font-weight: 600; width: 38%;">Entrenador</td>
+              <td style="padding: 10px 12px; color: #111827; font-weight: 700;">${escapeHtml(nombreCompleto)}</td>
+            </tr>
+            <tr style="border-bottom: 1px solid #f1f5f9;">
+              <td style="padding: 10px 12px; color: #64748b; font-weight: 600;">Cédula</td>
+              <td style="padding: 10px 12px; color: #111827;">${escapeHtml(entrenador.cedula)}</td>
+            </tr>
+            <tr style="border-bottom: 1px solid #f1f5f9;">
+              <td style="padding: 10px 12px; color: #64748b; font-weight: 600;">Teléfono</td>
+              <td style="padding: 10px 12px; color: #111827;">${escapeHtml(entrenador.telefono)}</td>
+            </tr>
+            <tr style="border-bottom: 1px solid #f1f5f9;">
+              <td style="padding: 10px 12px; color: #64748b; font-weight: 600;">Correo</td>
+              <td style="padding: 10px 12px; color: #111827;">${escapeHtml(entrenador.correo_electronico)}</td>
+            </tr>
+            <tr style="border-bottom: 1px solid #f1f5f9;">
+              <td style="padding: 10px 12px; color: #64748b; font-weight: 600;">Escuela / Club</td>
+              <td style="padding: 10px 12px; color: #0074c9; font-weight: 700;">${escapeHtml(entrenador.nombre_escuela)}</td>
+            </tr>
+            <tr style="border-bottom: 1px solid #f1f5f9;">
+              <td style="padding: 10px 12px; color: #64748b; font-weight: 600;">Sede</td>
+              <td style="padding: 10px 12px; color: #111827;">${escapeHtml(entrenador.nombre_sede)}</td>
+            </tr>
+            <tr>
+              <td style="padding: 10px 12px; color: #64748b; font-weight: 600;">Posibles Categorías</td>
+              <td style="padding: 10px 12px; color: #111827; font-weight: 600;">${escapeHtml(categoriasTexto)}</td>
+            </tr>
+          </table>
+          <div style="margin-top: 22px; text-align: center;">
+            <a href="${escapeHtml(panelUrl)}" style="display: inline-block; background-color: #0074c9; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; padding: 12px 24px; border-radius: 10px;">
+              Revisar y Aprobar en el Panel
+            </a>
+          </div>
+        </div>
+        <div style="background-color: #f8fafc; padding: 14px 20px; text-align: center; border-top: 1px solid #e5e7eb; font-size: 11px; color: #94a3b8;">
+          Notificación automática • Plataforma Oficial LIBALNNA • Registro #${escapeHtml(entrenador.id)}
+        </div>
+      </div>
+    `;
+
+    const { error } = await resend.emails.send({
+      from: 'LIBALNNA <notificaciones@29oncemedios.com>',
+      to: ADMIN_NOTIFY_EMAIL,
+      subject: `Nuevo entrenador registrado: ${nombreCompleto} (${entrenador.nombre_escuela})`,
+      html,
+    });
+
+    if (error) {
+      console.error('Error enviando correo de notificación de entrenador:', error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error('Excepción enviando correo de notificación de entrenador:', err);
+    return false;
+  }
+}
 
 function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -149,10 +257,16 @@ export async function POST(request: Request) {
       }
     }
 
+    const originHeader =
+      request.headers.get('origin') ||
+      (request.headers.get('host') ? `https://${request.headers.get('host')}` : 'https://29oncemedios.com');
+    const notificacionEnviada = await notificarRegistroEntrenador(entrenador, originHeader);
+
     return NextResponse.json({
       ok: true,
       entrenador,
       totalCuerpoTecnico: staffValido.length,
+      notificacionEnviada,
     });
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Error interno.' }, { status: 500 });
