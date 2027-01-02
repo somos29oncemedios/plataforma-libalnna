@@ -14,42 +14,6 @@ const CATEGORIAS_2027 = [
   'U19 Masculino',
 ];
 
-type RolStaff = 'asistente_1' | 'asistente_2' | 'delegado';
-
-interface MiembroStaff {
-  activo: boolean;
-  nombres: string;
-  apellidos: string;
-  cedula: string;
-  telefono: string;
-  correo_electronico: string;
-  foto_url: string;
-}
-
-type StaffPorCategoria = Record<string, Record<RolStaff, MiembroStaff>>;
-
-const miembroVacio = (): MiembroStaff => ({
-  activo: false,
-  nombres: '',
-  apellidos: '',
-  cedula: '',
-  telefono: '',
-  correo_electronico: '',
-  foto_url: '',
-});
-
-const bloqueCategoriaVacio = (): Record<RolStaff, MiembroStaff> => ({
-  asistente_1: miembroVacio(),
-  asistente_2: miembroVacio(),
-  delegado: miembroVacio(),
-});
-
-const ROLES_INFO: { key: RolStaff; titulo: string; badge: string }[] = [
-  { key: 'asistente_1', titulo: 'Asistente Técnico 1', badge: 'Asistente 1' },
-  { key: 'asistente_2', titulo: 'Asistente Técnico 2', badge: 'Asistente 2' },
-  { key: 'delegado', titulo: 'Delegado de Categoría', badge: 'Delegado' },
-];
-
 export default function RegistroEntrenadoresPage() {
   // 1. Entrenador Principal
   const [nombres, setNombres] = useState('');
@@ -65,10 +29,8 @@ export default function RegistroEntrenadoresPage() {
   const [logoEscuelaUrl, setLogoEscuelaUrl] = useState('');
   const [logoEscuelaTipo, setLogoEscuelaTipo] = useState<'imagen' | 'pdf'>('imagen');
 
-  // 3. Posibles Categorías + Cuerpo Técnico
+  // 3. Posibles Categorías a Participar
   const [categoriasSeleccionadas, setCategoriasSeleccionadas] = useState<string[]>([]);
-  const [categoriaActivaTab, setCategoriaActivaTab] = useState<string>('');
-  const [staffPorCat, setStaffPorCat] = useState<StaffPorCategoria>({});
 
   // Estados de UI
   const [subiendoCampo, setSubiendoCampo] = useState<string | null>(null);
@@ -77,20 +39,9 @@ export default function RegistroEntrenadoresPage() {
   const [registroExitoso, setRegistroExitoso] = useState<any | null>(null);
 
   const toggleCategoria = (cat: string) => {
-    setCategoriasSeleccionadas((prev) => {
-      if (prev.includes(cat)) {
-        const next = prev.filter((c) => c !== cat);
-        if (categoriaActivaTab === cat) {
-          setCategoriaActivaTab(next[0] || '');
-        }
-        return next;
-      } else {
-        const next = [...prev, cat];
-        setStaffPorCat((curr) => (curr[cat] ? curr : { ...curr, [cat]: bloqueCategoriaVacio() }));
-        if (!categoriaActivaTab) setCategoriaActivaTab(cat);
-        return next;
-      }
-    });
+    setCategoriasSeleccionadas((prev) =>
+      prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]
+    );
   };
 
   const subirArchivo = async (
@@ -123,61 +74,6 @@ export default function RegistroEntrenadoresPage() {
     }
   };
 
-  const actualizarStaff = (cat: string, rol: RolStaff, campo: keyof MiembroStaff, valor: any) => {
-    setStaffPorCat((prev) => ({
-      ...prev,
-      [cat]: {
-        ...(prev[cat] || bloqueCategoriaVacio()),
-        [rol]: {
-          ...(prev[cat]?.[rol] || miembroVacio()),
-          [campo]: valor,
-        },
-      },
-    }));
-  };
-
-  // Copiar cuerpo técnico desde otra categoría ya llena
-  const copiarDesdeCategoria = (origenCat: string, destinoCat: string) => {
-    const origen = staffPorCat[origenCat];
-    if (!origen) return;
-    setStaffPorCat((prev) => ({
-      ...prev,
-      [destinoCat]: {
-        asistente_1: { ...origen.asistente_1 },
-        asistente_2: { ...origen.asistente_2 },
-        delegado: { ...origen.delegado },
-      },
-    }));
-  };
-
-  // Aplicar el cuerpo técnico de la categoría actual a TODAS las demás seleccionadas
-  const aplicarATodasLasCategorias = (origenCat: string) => {
-    const origen = staffPorCat[origenCat];
-    if (!origen) return;
-    setStaffPorCat((prev) => {
-      const next = { ...prev };
-      categoriasSeleccionadas.forEach((cat) => {
-        next[cat] = {
-          asistente_1: { ...origen.asistente_1 },
-          asistente_2: { ...origen.asistente_2 },
-          delegado: { ...origen.delegado },
-        };
-      });
-      return next;
-    });
-    alert(`✅ Cuerpo técnico de ${origenCat} copiado a todas las categorías seleccionadas.`);
-  };
-
-  const categoriasConStaff = categoriasSeleccionadas.filter((cat) => {
-    const b = staffPorCat[cat];
-    if (!b) return false;
-    return (
-      (b.asistente_1.activo && b.asistente_1.nombres.trim()) ||
-      (b.asistente_2.activo && b.asistente_2.nombres.trim()) ||
-      (b.delegado.activo && b.delegado.nombres.trim())
-    );
-  });
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -185,33 +81,6 @@ export default function RegistroEntrenadoresPage() {
     if (categoriasSeleccionadas.length === 0) {
       setErrorMsg('Debes seleccionar al menos una posible categoría a participar.');
       return;
-    }
-
-    // Validar que todo miembro activado tenga los campos obligatorios
-    const cuerpoTecnicoPlano: any[] = [];
-    for (const cat of categoriasSeleccionadas) {
-      const bloque = staffPorCat[cat];
-      if (!bloque) continue;
-      for (const { key, titulo } of ROLES_INFO) {
-        const m = bloque[key];
-        if (m && m.activo) {
-          if (!m.nombres.trim() || !m.apellidos.trim() || !m.cedula.trim() || !m.telefono.trim() || !m.correo_electronico.trim()) {
-            setCategoriaActivaTab(cat);
-            setErrorMsg(`Completa todos los datos obligatorios de "${titulo}" en la categoría ${cat} (o desactívalo si no aplica).`);
-            return;
-          }
-          cuerpoTecnicoPlano.push({
-            categoria: cat,
-            rol: key,
-            nombres: m.nombres,
-            apellidos: m.apellidos,
-            cedula: m.cedula,
-            telefono: m.telefono,
-            correo_electronico: m.correo_electronico,
-            foto_url: m.foto_url || null,
-          });
-        }
-      }
     }
 
     setEnviando(true);
@@ -232,7 +101,7 @@ export default function RegistroEntrenadoresPage() {
           logo_escuela_tipo: logoEscuelaTipo,
           nombre_sede: nombreSede,
           categorias_posibles: categoriasSeleccionadas,
-          cuerpo_tecnico: cuerpoTecnicoPlano,
+          cuerpo_tecnico: [],
         }),
       });
 
@@ -258,23 +127,24 @@ export default function RegistroEntrenadoresPage() {
             ✅
           </div>
           <span className="inline-block bg-emerald-100 text-emerald-800 text-xs font-black uppercase px-3 py-1 rounded-full mb-2">
-            Registro # {registroExitoso.entrenador?.id} • Temporada 2027-1
+            Etapa 1 Completada • Registro #{registroExitoso.entrenador?.id}
           </span>
           <h1 className="text-2xl md:text-3xl font-black text-gray-900 uppercase">
-            ¡Planilla Recibida con Éxito!
+            ¡Pre-Registro Recibido!
           </h1>
           <p className="text-gray-600 font-medium text-sm mt-2">
-            Gracias, <strong>{nombres} {apellidos}</strong>. El registro de <strong>{nombreEscuela}</strong> y su cuerpo técnico ({registroExitoso.totalCuerpoTecnico} integrantes registrados) ha quedado guardado para revisión administrativa de LIBALNNA.
+            Gracias, <strong>{nombres} {apellidos}</strong>. Los datos de <strong>{nombreEscuela}</strong> ya fueron enviados a la directiva de LIBALNNA para su validación.
           </p>
           <div className="mt-6 bg-gray-50 border border-gray-200 rounded-2xl p-4 text-left text-xs space-y-1.5">
             <div><strong>Escuela:</strong> {nombreEscuela}</div>
             <div><strong>Sede:</strong> {nombreSede}</div>
             <div><strong>Posibles categorías:</strong> {categoriasSeleccionadas.join(', ')}</div>
-            <div><strong>Correo de contacto:</strong> {correo}</div>
+            <div><strong>Correo registrado:</strong> {correo}</div>
           </div>
-          <p className="text-xs text-gray-500 mt-4">
-            Una vez aprobada tu solicitud, la directiva de LIBALNNA te hará llegar tu usuario y contraseña de acceso al portal de entrenadores.
-          </p>
+          <div className="mt-5 bg-blue-50 border border-blue-200 rounded-2xl p-4 text-left text-xs text-blue-900 font-medium">
+            <strong className="uppercase block text-blue-800 mb-1">📋 ¿Qué sigue ahora? (Etapa 2)</strong>
+            Una vez que el administrador apruebe tu registro, recibirás tu <strong>usuario y contraseña</strong> para ingresar al <strong>Portal del Entrenador</strong>, donde podrás registrar tu <strong>cuerpo técnico (hasta 2 asistentes y 1 delegado por categoría)</strong>.
+          </div>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link
               href="/"
@@ -282,13 +152,12 @@ export default function RegistroEntrenadoresPage() {
             >
               Volver al Inicio
             </Link>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
+            <Link
+              href="/login"
               className="bg-blue-600 hover:bg-blue-700 text-white font-black text-xs uppercase px-6 py-3 rounded-xl transition-colors"
             >
-              Registrar Otra Escuela
-            </button>
+              Ir a Iniciar Sesión
+            </Link>
           </div>
         </div>
       </main>
@@ -300,13 +169,13 @@ export default function RegistroEntrenadoresPage() {
       {/* Cabecera */}
       <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-blue-950 rounded-3xl p-6 md:p-8 text-white shadow-xl mb-8">
         <span className="inline-block bg-amber-400 text-slate-950 text-[11px] font-black uppercase tracking-widest px-3 py-1 rounded-full mb-3">
-          🏀 Temporada 2027-1 • Censo Oficial
+          🏀 Temporada 2027-1 • Etapa 1: Pre-Registro
         </span>
         <h1 className="text-2xl md:text-4xl font-black uppercase tracking-tight">
-          Registro de Entrenadores y Cuerpo Técnico
+          Registro Oficial de Entrenadores
         </h1>
         <p className="text-slate-300 text-sm font-medium mt-2 max-w-2xl">
-          Completa los datos del entrenador principal, tu escuela, sede y las posibles categorías a participar. Podrás asignar hasta <strong>2 asistentes y 1 delegado</strong> por categoría (o reutilizar el mismo cuerpo técnico con un clic).
+          Registra tus datos como entrenador principal, tu escuela, sede y posibles categorías. Una vez aprobado por la directiva, recibirás tu usuario y contraseña para cargar tu <strong>cuerpo técnico y delegados</strong> desde el Portal del Entrenador.
         </p>
       </div>
 
@@ -318,9 +187,7 @@ export default function RegistroEntrenadoresPage() {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-8">
-        {/* ==================================================== */}
-        {/* SECCIÓN 1: DATOS DEL ENTRENADOR PRINCIPAL            */}
-        {/* ==================================================== */}
+        {/* SECCIÓN 1: DATOS DEL ENTRENADOR PRINCIPAL */}
         <section className="bg-white rounded-3xl border border-gray-200 shadow-sm p-6 md:p-8">
           <div className="flex items-center gap-3 mb-5 pb-3 border-b border-gray-100">
             <span className="w-8 h-8 rounded-xl bg-blue-600 text-white font-black flex items-center justify-center text-sm">1</span>
@@ -382,7 +249,7 @@ export default function RegistroEntrenadoresPage() {
                 required
                 value={correo}
                 onChange={(e) => setCorreo(e.target.value)}
-                placeholder="Ej: entrenador@correo.com (se usará luego para tu usuario de acceso)"
+                placeholder="Ej: entrenador@correo.com (será tu usuario de acceso al ser aprobado)"
                 className="w-full border-2 border-gray-200 focus:border-blue-500 rounded-xl p-2.5 text-sm font-semibold outline-none"
               />
             </div>
@@ -420,9 +287,7 @@ export default function RegistroEntrenadoresPage() {
           </div>
         </section>
 
-        {/* ==================================================== */}
-        {/* SECCIÓN 2: DATOS DE LA ESCUELA Y SEDE                */}
-        {/* ==================================================== */}
+        {/* SECCIÓN 2: DATOS DE LA ESCUELA Y SEDE */}
         <section className="bg-white rounded-3xl border border-gray-200 shadow-sm p-6 md:p-8">
           <div className="flex items-center gap-3 mb-5 pb-3 border-b border-gray-100">
             <span className="w-8 h-8 rounded-xl bg-blue-600 text-white font-black flex items-center justify-center text-sm">2</span>
@@ -504,16 +369,14 @@ export default function RegistroEntrenadoresPage() {
           </div>
         </section>
 
-        {/* ==================================================== */}
-        {/* SECCIÓN 3: POSIBLES CATEGORÍAS A PARTICIPAR          */}
-        {/* ==================================================== */}
+        {/* SECCIÓN 3: POSIBLES CATEGORÍAS A PARTICIPAR */}
         <section className="bg-white rounded-3xl border border-gray-200 shadow-sm p-6 md:p-8">
           <div className="flex items-center gap-3 mb-4 pb-3 border-b border-gray-100">
             <span className="w-8 h-8 rounded-xl bg-blue-600 text-white font-black flex items-center justify-center text-sm">3</span>
             <div>
               <h2 className="text-lg font-black text-gray-900 uppercase">Posibles Categorías a Participar</h2>
               <p className="text-xs text-gray-500 font-medium">
-                Selecciona las categorías tentativas (no son confirmadas aún, sirven para planificar la temporada y asignar cuerpo técnico).
+                Selecciona las categorías tentativas (sujetas a confirmación oficial). Al aprobarse tu cuenta podrás asignar tu cuerpo técnico en cada una.
               </p>
             </div>
           </div>
@@ -540,217 +403,17 @@ export default function RegistroEntrenadoresPage() {
           </div>
         </section>
 
-        {/* ==================================================== */}
-        {/* SECCIÓN 4: CUERPO TÉCNICO Y DELEGADO POR CATEGORÍA   */}
-        {/* ==================================================== */}
-        {categoriasSeleccionadas.length > 0 && (
-          <section className="bg-white rounded-3xl border border-gray-200 shadow-sm p-6 md:p-8">
-            <div className="flex items-center gap-3 mb-5 pb-3 border-b border-gray-100">
-              <span className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 font-black flex items-center justify-center text-sm">4</span>
-              <div>
-                <h2 className="text-lg font-black text-gray-900 uppercase">
-                  Cuerpo Técnico y Delegado por Categoría
-                </h2>
-                <p className="text-xs text-gray-500 font-medium">
-                  Puedes registrar hasta <strong>2 Asistentes y 1 Delegado</strong> por cada categoría. Si es el mismo cuerpo técnico, usa los botones rápidos de copia.
-                </p>
-              </div>
-            </div>
-
-            {/* Pestañas de categorías seleccionadas */}
-            <div className="flex flex-wrap gap-2 mb-5">
-              {categoriasSeleccionadas.map((cat) => {
-                const countActivos = ROLES_INFO.filter((r) => staffPorCat[cat]?.[r.key]?.activo).length;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setCategoriaActivaTab(cat)}
-                    className={`px-4 py-2 rounded-xl text-xs font-black uppercase border-2 transition-all flex items-center gap-2 ${
-                      categoriaActivaTab === cat
-                        ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
-                        : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
-                    }`}
-                  >
-                    <span>{cat}</span>
-                    {countActivos > 0 && (
-                      <span className="bg-emerald-500 text-white text-[10px] px-1.5 py-0.2 rounded-full">
-                        {countActivos}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Herramientas rápidas de reutilización de cuerpo técnico */}
-            {categoriaActivaTab && categoriasSeleccionadas.length > 1 && (
-              <div className="mb-6 bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="text-xs text-amber-950 font-semibold">
-                  <span className="font-black uppercase block text-amber-800">⚡ ¿Mismo cuerpo técnico?</span>
-                  Ahorra tiempo copiando los datos ya cargados en otra categoría.
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {categoriasConStaff
-                    .filter((c) => c !== categoriaActivaTab)
-                    .map((origen) => (
-                      <button
-                        key={origen}
-                        type="button"
-                        onClick={() => copiarDesdeCategoria(origen, categoriaActivaTab)}
-                        className="bg-white hover:bg-amber-100 border border-amber-300 text-amber-950 font-black text-[11px] px-3 py-2 rounded-xl transition-colors"
-                      >
-                        📋 Cargar de {origen}
-                      </button>
-                    ))}
-                  {categoriasConStaff.includes(categoriaActivaTab) && (
-                    <button
-                      type="button"
-                      onClick={() => aplicarATodasLasCategorias(categoriaActivaTab)}
-                      className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-[11px] px-3.5 py-2 rounded-xl shadow-sm transition-colors"
-                    >
-                      📋 Aplicar {categoriaActivaTab} a TODAS
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Tarjetas de Asistente 1, Asistente 2 y Delegado para la categoría activa */}
-            {categoriaActivaTab && (
-              <div className="space-y-4">
-                {ROLES_INFO.map(({ key, titulo, badge }) => {
-                  const miembro = staffPorCat[categoriaActivaTab]?.[key] || miembroVacio();
-                  const fieldId = `${categoriaActivaTab}_${key}`;
-
-                  return (
-                    <div
-                      key={key}
-                      className={`rounded-2xl border-2 transition-all overflow-hidden ${
-                        miembro.activo ? 'border-blue-300 bg-blue-50/20' : 'border-gray-200 bg-gray-50/50'
-                      }`}
-                    >
-                      <div className="px-4 py-3 flex items-center justify-between gap-3 bg-white border-b border-gray-100">
-                        <label className="flex items-center gap-3 cursor-pointer flex-1">
-                          <input
-                            type="checkbox"
-                            checked={miembro.activo}
-                            onChange={(e) => actualizarStaff(categoriaActivaTab, key, 'activo', e.target.checked)}
-                            className="w-4 h-4 accent-blue-600"
-                          />
-                          <span className="font-black text-sm text-gray-900 uppercase">
-                            {titulo} <span className="text-blue-600">({categoriaActivaTab})</span>
-                          </span>
-                        </label>
-                        <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
-                          miembro.activo ? 'bg-blue-100 text-blue-800' : 'bg-gray-200 text-gray-500'
-                        }`}>
-                          {miembro.activo ? 'Activo' : 'Opcional'}
-                        </span>
-                      </div>
-
-                      {miembro.activo && (
-                        <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                          <div>
-                            <label className="block text-[11px] font-black text-gray-700 uppercase mb-1">Nombres *</label>
-                            <input
-                              type="text"
-                              value={miembro.nombres}
-                              onChange={(e) => actualizarStaff(categoriaActivaTab, key, 'nombres', e.target.value)}
-                              placeholder={`Nombres del ${badge}`}
-                              className="w-full border border-gray-300 focus:border-blue-500 rounded-xl p-2 text-sm font-semibold bg-white outline-none"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-[11px] font-black text-gray-700 uppercase mb-1">Apellidos *</label>
-                            <input
-                              type="text"
-                              value={miembro.apellidos}
-                              onChange={(e) => actualizarStaff(categoriaActivaTab, key, 'apellidos', e.target.value)}
-                              placeholder={`Apellidos del ${badge}`}
-                              className="w-full border border-gray-300 focus:border-blue-500 rounded-xl p-2 text-sm font-semibold bg-white outline-none"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-[11px] font-black text-gray-700 uppercase mb-1">Cédula de Identidad *</label>
-                            <input
-                              type="text"
-                              value={miembro.cedula}
-                              onChange={(e) => actualizarStaff(categoriaActivaTab, key, 'cedula', e.target.value)}
-                              placeholder="Ej: V-20123456"
-                              className="w-full border border-gray-300 focus:border-blue-500 rounded-xl p-2 text-sm font-semibold bg-white uppercase outline-none"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-[11px] font-black text-gray-700 uppercase mb-1">Teléfono *</label>
-                            <input
-                              type="tel"
-                              value={miembro.telefono}
-                              onChange={(e) => actualizarStaff(categoriaActivaTab, key, 'telefono', e.target.value)}
-                              placeholder="Ej: 0412-9876543"
-                              className="w-full border border-gray-300 focus:border-blue-500 rounded-xl p-2 text-sm font-semibold bg-white outline-none"
-                            />
-                          </div>
-                          <div className="md:col-span-2">
-                            <label className="block text-[11px] font-black text-gray-700 uppercase mb-1">Correo Electrónico *</label>
-                            <input
-                              type="email"
-                              value={miembro.correo_electronico}
-                              onChange={(e) => actualizarStaff(categoriaActivaTab, key, 'correo_electronico', e.target.value)}
-                              placeholder="correo@ejemplo.com"
-                              className="w-full border border-gray-300 focus:border-blue-500 rounded-xl p-2 text-sm font-semibold bg-white outline-none"
-                            />
-                          </div>
-                          <div className="md:col-span-2 flex items-center gap-3 bg-white border border-gray-200 rounded-xl p-3">
-                            <div className="w-12 h-12 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
-                              {miembro.foto_url ? (
-                                <img src={miembro.foto_url} alt={badge} className="w-full h-full object-cover" />
-                              ) : (
-                                <span className="text-lg text-gray-300">👤</span>
-                              )}
-                            </div>
-                            <div className="flex-1">
-                              <label className="block text-[11px] font-black text-gray-700 uppercase mb-1">
-                                Fotografía ({badge})
-                              </label>
-                              <input
-                                type="file"
-                                accept="image/png,image/jpeg,image/webp"
-                                disabled={subiendoCampo === fieldId}
-                                onChange={async (e) => {
-                                  const f = e.target.files?.[0];
-                                  if (!f) return;
-                                  const res = await subirArchivo(f, 'cuerpo-tecnico', fieldId, false);
-                                  if (res) actualizarStaff(categoriaActivaTab, key, 'foto_url', res.url);
-                                }}
-                                className="text-xs text-gray-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-black file:bg-blue-600 file:text-white cursor-pointer"
-                              />
-                              {subiendoCampo === fieldId && (
-                                <span className="text-[11px] text-blue-600 font-bold ml-2 animate-pulse">Subiendo...</span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-        )}
-
         {/* Botón de envío */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white border border-gray-200 rounded-3xl p-6 shadow-sm">
           <p className="text-xs text-gray-500 font-medium">
-            Al enviar esta planilla confirmas que los datos suministrados son verídicos para la Temporada 2027-1 de LIBALNNA.
+            Paso 1 de 2: Una vez aprobado por la directiva, te enviaremos acceso para registrar tu cuerpo técnico.
           </p>
           <button
             type="submit"
             disabled={enviando || Boolean(subiendoCampo)}
             className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white font-black uppercase tracking-wider text-sm px-8 py-4 rounded-2xl shadow-lg transition-all shrink-0"
           >
-            {enviando ? 'Enviando Registro...' : '✅ Enviar Registro Oficial'}
+            {enviando ? 'Enviando Pre-Registro...' : '✅ Enviar Pre-Registro'}
           </button>
         </div>
       </form>

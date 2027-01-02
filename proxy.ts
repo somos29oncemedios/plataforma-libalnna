@@ -22,5 +22,6 @@ export const config = {
     '/mesa-tecnica/:path*',
     '/registro-partidos/:path*',
     '/programar-partidos/:path*',
+    '/portal-entrenador/:path*',
   ],
 };

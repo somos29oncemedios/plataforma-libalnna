@@ -35,7 +35,9 @@ export default function PanelDeControl() {
       if (perfil && perfil.rol) {
         // Limpiamos espacios y mayúsculas accidentales de la base de datos
         rolAsignado = perfil.rol.toLowerCase().trim();
-      } 
+      } else if (user.user_metadata?.rol) {
+        rolAsignado = String(user.user_metadata.rol).toLowerCase().trim();
+      }
       
       // Si la base de datos falla (por RLS u otro error), pero eres tú, forzamos el acceso total
       if (user.email === 'somos29once@gmail.com') {
@@ -43,6 +45,12 @@ export default function PanelDeControl() {
       }
 
       setRol(rolAsignado);
+
+      // Si es entrenador aprobado, lo llevamos directo a su Portal del Entrenador
+      if (rolAsignado === 'entrenador') {
+        router.replace('/portal-entrenador');
+        return;
+      }
 
       // Si definitivamente es programador, lo mandamos a su única sección permitida.
       if (rolAsignado === 'programador') {
