@@ -214,3 +214,30 @@ export function IconArrowRight({ className, strokeWidth }: IconProps) {
     </svg>
   );
 }
+
+/** Mostrar Contraseña */
+export function IconEye({ className, strokeWidth }: IconProps) {
+  return (
+    <svg {...baseProps(className, strokeWidth)}>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M2.25 12s3.75-6.75 9.75-6.75S21.75 12 21.75 12s-3.75 6.75-9.75 6.75S2.25 12 2.25 12Z"
+      />
+      <circle cx="12" cy="12" r="3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Ocultar Contraseña */
+export function IconEyeOff({ className, strokeWidth }: IconProps) {
+  return (
+    <svg {...baseProps(className, strokeWidth)}>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M3 3l18 18M10.58 10.58a3 3 0 1 0 4.24 4.24M9.88 5.09A10.45 10.45 0 0 1 12 4.88c6 0 9.75 7.12 9.75 7.12a18.2 18.2 0 0 1-3.16 4.19M6.23 6.23A18.3 18.3 0 0 0 2.25 12s3.75 7.12 9.75 7.12a9.9 9.9 0 0 0 3.77-.73"
+      />
+    </svg>
+  );
+}

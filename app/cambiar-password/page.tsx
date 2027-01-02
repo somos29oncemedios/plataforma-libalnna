@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/app/supabase';
-import { LibalnnaBrandBar, IconLock } from '@/components/BrandIcons';
+import { LibalnnaBrandBar, IconLock, IconEye, IconEyeOff } from '@/components/BrandIcons';
 
 export default function CambiarPasswordPage() {
   const [verificando, setVerificando] = useState(true);
@@ -14,9 +14,19 @@ export default function CambiarPasswordPage() {
 
   const [nuevaPassword, setNuevaPassword] = useState('');
   const [confirmarPassword, setConfirmarPassword] = useState('');
+  const [mostrarNueva, setMostrarNueva] = useState(false);
+  const [mostrarConfirmar, setMostrarConfirmar] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
   const [exito, setExito] = useState(false);
+
+  // Reglas de seguridad en tiempo real
+  const tieneLongitud = nuevaPassword.length >= 8;
+  const tieneLetra = /[A-Za-z]/.test(nuevaPassword);
+  const tieneNumero = /\d/.test(nuevaPassword);
+  const tieneEspecial = /[^A-Za-z0-9\s]/.test(nuevaPassword);
+  const coinciden = nuevaPassword.length > 0 && nuevaPassword === confirmarPassword;
+  const passwordValida = tieneLongitud && tieneLetra && tieneNumero && tieneEspecial;
 
   useEffect(() => {
     let montado = true;
@@ -37,7 +47,6 @@ export default function CambiarPasswordPage() {
           if (otpErr) {
             console.error('Error verificando token_hash:', otpErr.message);
           } else {
-            // Limpiamos el token de la barra de direcciones por seguridad
             window.history.replaceState({}, '', '/cambiar-password?modo=recuperacion');
           }
         } else if (code) {
@@ -87,12 +96,14 @@ export default function CambiarPasswordPage() {
     e.preventDefault();
     setError('');
 
-    if (nuevaPassword.length < 6) {
-      setError('La nueva contraseña debe tener al menos 6 caracteres.');
+    if (!passwordValida) {
+      setError(
+        'Tu contraseña debe tener al menos 8 caracteres, incluir letras, números y al menos un carácter especial (ej. ! @ # $ % & *).'
+      );
       return;
     }
 
-    if (nuevaPassword !== confirmarPassword) {
+    if (!coinciden) {
       setError('Las contraseñas no coinciden. Verifícalas e intenta de nuevo.');
       return;
     }
@@ -132,6 +143,14 @@ export default function CambiarPasswordPage() {
       </main>
     );
   }
+
+  const reglas = [
+    { ok: tieneLongitud, texto: 'Mínimo 8 caracteres' },
+    { ok: tieneLetra, texto: 'Al menos una letra (A-Z)' },
+    { ok: tieneNumero, texto: 'Al menos un número (0-9)' },
+    { ok: tieneEspecial, texto: 'Al menos un carácter especial (! @ # $ % & * . _ -)' },
+    { ok: coinciden, texto: 'Ambas contraseñas coinciden' },
+  ];
 
   return (
     <main className="container mx-auto py-16 px-4 flex justify-center items-center min-h-[75vh]">
@@ -175,10 +194,10 @@ export default function CambiarPasswordPage() {
             </div>
           ) : (
             <>
-              <p className="text-gray-500 text-sm font-medium mb-6">
+              <p className="text-gray-500 text-sm font-medium mb-5">
                 {esPrimerIngreso
                   ? 'Por seguridad, antes de ingresar al Portal del Entrenador debes crear tu propia contraseña personal.'
-                  : 'Ingresa tu nueva contraseña para completar la recuperación de tu cuenta.'}
+                  : 'Crea una nueva contraseña segura para completar la recuperación de tu cuenta.'}
               </p>
 
               {correoUsuario && (
@@ -190,30 +209,80 @@ export default function CambiarPasswordPage() {
               <form onSubmit={guardarNuevaPassword} className="flex flex-col gap-4 text-left">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">
-                    Nueva Contraseña (mín. 6 caracteres)
+                    Nueva Contraseña
                   </label>
-                  <input
-                    type="password"
-                    value={nuevaPassword}
-                    onChange={(e) => setNuevaPassword(e.target.value)}
-                    minLength={6}
-                    className="w-full border border-gray-300 p-3 rounded-xl focus:outline-none focus:border-libalnna-blue focus:ring-2 focus:ring-libalnna-blue/15 bg-gray-50 focus:bg-white transition-all text-sm"
-                    required
-                  />
+                  <div className="relative">
+                    <input
+                      type={mostrarNueva ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={nuevaPassword}
+                      onChange={(e) => setNuevaPassword(e.target.value)}
+                      placeholder="Ej. Libalnna2027*"
+                      className="w-full border border-gray-300 p-3 pr-11 rounded-xl focus:outline-none focus:border-libalnna-blue focus:ring-2 focus:ring-libalnna-blue/15 bg-gray-50 focus:bg-white transition-all text-sm"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setMostrarNueva((v) => !v)}
+                      title={mostrarNueva ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      aria-label={mostrarNueva ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-libalnna-dark transition-colors p-1 cursor-pointer"
+                    >
+                      {mostrarNueva ? <IconEyeOff className="w-5 h-5" /> : <IconEye className="w-5 h-5" />}
+                    </button>
+                  </div>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">
                     Confirmar Nueva Contraseña
                   </label>
-                  <input
-                    type="password"
-                    value={confirmarPassword}
-                    onChange={(e) => setConfirmarPassword(e.target.value)}
-                    minLength={6}
-                    className="w-full border border-gray-300 p-3 rounded-xl focus:outline-none focus:border-libalnna-blue focus:ring-2 focus:ring-libalnna-blue/15 bg-gray-50 focus:bg-white transition-all text-sm"
-                    required
-                  />
+                  <div className="relative">
+                    <input
+                      type={mostrarConfirmar ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={confirmarPassword}
+                      onChange={(e) => setConfirmarPassword(e.target.value)}
+                      placeholder="Repite tu contraseña"
+                      className="w-full border border-gray-300 p-3 pr-11 rounded-xl focus:outline-none focus:border-libalnna-blue focus:ring-2 focus:ring-libalnna-blue/15 bg-gray-50 focus:bg-white transition-all text-sm"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setMostrarConfirmar((v) => !v)}
+                      title={mostrarConfirmar ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      aria-label={mostrarConfirmar ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-libalnna-dark transition-colors p-1 cursor-pointer"
+                    >
+                      {mostrarConfirmar ? <IconEyeOff className="w-5 h-5" /> : <IconEye className="w-5 h-5" />}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Requisitos de contraseña segura en tiempo real */}
+                <div className="bg-gray-50 border border-gray-200 rounded-xl p-3.5 space-y-1.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-libalnna-dark mb-1">
+                    Requisitos de seguridad:
+                  </p>
+                  {reglas.map((r) => (
+                    <div
+                      key={r.texto}
+                      className={`flex items-center gap-2 text-xs font-medium transition-colors ${
+                        r.ok ? 'text-libalnna-green' : 'text-gray-500'
+                      }`}
+                    >
+                      <span
+                        className={`w-4 h-4 rounded-full inline-flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                          r.ok
+                            ? 'bg-libalnna-green text-white'
+                            : 'bg-gray-200 text-gray-500'
+                        }`}
+                      >
+                        {r.ok ? '✓' : '•'}
+                      </span>
+                      <span>{r.texto}</span>
+                    </div>
+                  ))}
                 </div>
 
                 {error && (
@@ -224,8 +293,8 @@ export default function CambiarPasswordPage() {
 
                 <button
                   type="submit"
-                  disabled={guardando}
-                  className="w-full bg-libalnna-green hover:bg-[#008f32] text-white font-bold py-3.5 rounded-xl transition-colors shadow-md mt-2 uppercase tracking-wide text-sm disabled:opacity-50 cursor-pointer"
+                  disabled={guardando || !passwordValida || !coinciden}
+                  className="w-full bg-libalnna-green hover:bg-[#008f32] text-white font-bold py-3.5 rounded-xl transition-colors shadow-md mt-1 uppercase tracking-wide text-sm disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                 >
                   {guardando ? 'Guardando contraseña...' : 'Guardar y Continuar'}
                 </button>
