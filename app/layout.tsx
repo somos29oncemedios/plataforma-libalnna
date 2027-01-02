@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Barlow_Condensed } from "next/font/google";
+import { Inter, Bebas_Neue } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 
@@ -9,10 +9,10 @@ const inter = Inter({
   display: "swap",
 });
 
-const barlowCondensed = Barlow_Condensed({
+const bebasNeue = Bebas_Neue({
   subsets: ["latin"],
-  weight: ["600", "700", "800", "900"],
-  variable: "--font-barlow-condensed",
+  weight: "400",
+  variable: "--font-bebas-neue",
   display: "swap",
 });
 
@@ -27,7 +27,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className={`${inter.variable} ${barlowCondensed.variable}`}>
+    <html lang="es" className={`${inter.variable} ${bebasNeue.variable}`}>
       {/* Ajuste Móvil: Se agregó pb-20 md:pb-0 para que el contenido respire sobre la App Bar flotante */}
       <body className="font-sans antialiased bg-libalnna-light text-libalnna-dark min-h-screen pb-20 md:pb-0">
         <Navbar />

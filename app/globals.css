@@ -11,13 +11,14 @@
 
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-display: var(--font-barlow-condensed), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-display: var(--font-bebas-neue), var(--font-inter), ui-sans-serif, sans-serif;
 }
 
 @layer base {
   h1, h2, h3 {
     font-family: var(--font-display);
-    letter-spacing: 0.035em;
+    font-synthesis-weight: none;
+    letter-spacing: 0.045em;
   }
 
   table {
@@ -25,12 +26,12 @@
   }
 }
 
-/* Evita que clases tracking-tight previas aprieten demasiado Barlow Condensed */
+/* Evita que clases tracking-tight previas aprieten demasiado Bebas Neue */
 h1.tracking-tight,
 h2.tracking-tight,
 h3.tracking-tight,
 h1.tracking-tighter,
 h2.tracking-tighter,
 h3.tracking-tighter {
-  letter-spacing: 0.025em;
+  letter-spacing: 0.04em;
 }
