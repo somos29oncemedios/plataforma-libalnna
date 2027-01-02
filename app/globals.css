@@ -17,9 +17,20 @@
 @layer base {
   h1, h2, h3 {
     font-family: var(--font-display);
+    letter-spacing: 0.035em;
   }
 
   table {
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* Evita que clases tracking-tight previas aprieten demasiado Barlow Condensed */
+h1.tracking-tight,
+h2.tracking-tight,
+h3.tracking-tight,
+h1.tracking-tighter,
+h2.tracking-tighter,
+h3.tracking-tighter {
+  letter-spacing: 0.025em;
 }
