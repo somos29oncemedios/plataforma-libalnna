@@ -51,7 +51,15 @@ export async function POST(request: Request) {
       .replace(/^['"]|['"]$/g, '')
       .trim();
 
-    if (!error && data?.properties?.action_link && apiKey) {
+    if (!apiKey) {
+      console.error('RESEND_API_KEY ausente en el servidor.');
+      return NextResponse.json(
+        { error: 'El servicio de correo (RESEND_API_KEY) no está configurado en el servidor.' },
+        { status: 500 }
+      );
+    }
+
+    if (!error && data?.properties?.action_link) {
       const resend = new Resend(apiKey);
       const actionLink = data.properties.action_link;
 
@@ -104,6 +112,10 @@ export async function POST(request: Request) {
 
       if (mailError) {
         console.error('Error enviando correo de recuperación:', mailError);
+        return NextResponse.json(
+          { error: `Error de Resend al enviar el correo: ${mailError.message || 'API key inválida o dominio no autorizado'}` },
+          { status: 502 }
+        );
       }
     }
 
