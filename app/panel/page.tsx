@@ -34,6 +34,11 @@ export default function PanelDeControl() {
         return;
       }
 
+      if (user.user_metadata?.debe_cambiar_password) {
+        router.replace('/cambiar-password');
+        return;
+      }
+
       setUsuario(user.email || 'Usuario');
 
       // Consultamos el rol en la tabla perfiles

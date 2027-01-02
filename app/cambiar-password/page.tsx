@@ -1,0 +1,224 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { supabase } from '@/app/supabase';
+import { LibalnnaBrandBar, IconLock } from '@/components/BrandIcons';
+
+export default function CambiarPasswordPage() {
+  const [verificando, setVerificando] = useState(true);
+  const [sesionValida, setSesionValida] = useState(false);
+  const [esPrimerIngreso, setEsPrimerIngreso] = useState(false);
+  const [correoUsuario, setCorreoUsuario] = useState('');
+  const [rolUsuario, setRolUsuario] = useState<string>('');
+
+  const [nuevaPassword, setNuevaPassword] = useState('');
+  const [confirmarPassword, setConfirmarPassword] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
+  const [exito, setExito] = useState(false);
+
+  useEffect(() => {
+    let montado = true;
+
+    const inicializar = async () => {
+      try {
+        // Si llega desde enlace PKCE (?code=...), intercambiamos el código por una sesión activa
+        const params = new URLSearchParams(window.location.search);
+        const code = params.get('code');
+        if (code) {
+          await supabase.auth.exchangeCodeForSession(code);
+        }
+
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (!montado) return;
+
+        if (session?.user) {
+          setSesionValida(true);
+          setCorreoUsuario(session.user.email || '');
+          setEsPrimerIngreso(Boolean(session.user.user_metadata?.debe_cambiar_password));
+          setRolUsuario(String(session.user.user_metadata?.rol || '').toLowerCase());
+        }
+      } catch (err) {
+        console.error('Error validando sesión de cambio de contraseña:', err);
+      } finally {
+        if (montado) setVerificando(false);
+      }
+    };
+
+    inicializar();
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!montado) return;
+      if ((event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN') && session?.user) {
+        setSesionValida(true);
+        setCorreoUsuario(session.user.email || '');
+        setEsPrimerIngreso(Boolean(session.user.user_metadata?.debe_cambiar_password));
+        setRolUsuario(String(session.user.user_metadata?.rol || '').toLowerCase());
+        setVerificando(false);
+      }
+    });
+
+    return () => {
+      montado = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  const guardarNuevaPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+
+    if (nuevaPassword.length < 6) {
+      setError('La nueva contraseña debe tener al menos 6 caracteres.');
+      return;
+    }
+
+    if (nuevaPassword !== confirmarPassword) {
+      setError('Las contraseñas no coinciden. Verifícalas e intenta de nuevo.');
+      return;
+    }
+
+    setGuardando(true);
+    try {
+      const { data, error: updErr } = await supabase.auth.updateUser({
+        password: nuevaPassword,
+        data: { debe_cambiar_password: false },
+      });
+
+      if (updErr) {
+        setError(updErr.message || 'No se pudo actualizar tu contraseña.');
+        setGuardando(false);
+        return;
+      }
+
+      document.cookie = 'libalnna_admin=true; path=/; max-age=86400';
+      setExito(true);
+
+      const rolFinal = String(data.user?.user_metadata?.rol || rolUsuario).toLowerCase();
+      setTimeout(() => {
+        window.location.href = rolFinal === 'entrenador' ? '/portal-entrenador' : '/panel';
+      }, 1500);
+    } catch {
+      setError('Error inesperado al guardar tu contraseña.');
+      setGuardando(false);
+    }
+  };
+
+  if (verificando) {
+    return (
+      <main className="container mx-auto py-20 px-4 flex justify-center items-center min-h-[70vh]">
+        <p className="text-base font-semibold text-libalnna-dark/70 animate-pulse">
+          Validando enlace seguro...
+        </p>
+      </main>
+    );
+  }
+
+  return (
+    <main className="container mx-auto py-16 px-4 flex justify-center items-center min-h-[75vh]">
+      <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden w-full max-w-md shadow-xl text-center">
+        <LibalnnaBrandBar className="h-1.5" />
+        <div className="p-9 md:p-10">
+          <div className="w-16 h-16 bg-libalnna-dark text-white rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-md">
+            <IconLock className="w-8 h-8" />
+          </div>
+
+          <h1 className="text-3xl md:text-4xl text-libalnna-dark uppercase mb-1">
+            {esPrimerIngreso ? 'Crea Tu Contraseña' : 'Nueva Contraseña'}
+          </h1>
+
+          {!sesionValida ? (
+            <div className="mt-5 space-y-4">
+              <div className="bg-libalnna-red/10 border border-libalnna-red/20 text-libalnna-red text-sm font-medium p-4 rounded-xl">
+                El enlace ha expirado o no tienes una sesión activa. Solicita un nuevo enlace de
+                recuperación o inicia sesión nuevamente.
+              </div>
+              <div className="flex flex-col gap-2.5">
+                <Link
+                  href="/recuperar-password"
+                  className="w-full bg-libalnna-blue hover:bg-[#005fa6] text-white font-bold py-3 rounded-xl text-sm uppercase tracking-wide transition-colors"
+                >
+                  Solicitar Nuevo Enlace
+                </Link>
+                <Link
+                  href="/login"
+                  className="w-full bg-gray-100 hover:bg-gray-200 text-libalnna-dark font-bold py-3 rounded-xl text-sm uppercase tracking-wide transition-colors"
+                >
+                  Ir a Iniciar Sesión
+                </Link>
+              </div>
+            </div>
+          ) : exito ? (
+            <div className="mt-5 space-y-3">
+              <div className="bg-libalnna-green/10 border border-libalnna-green/30 text-libalnna-dark text-sm font-semibold p-4 rounded-xl">
+                Contraseña actualizada correctamente. Redirigiendo a tu panel...
+              </div>
+            </div>
+          ) : (
+            <>
+              <p className="text-gray-500 text-sm font-medium mb-6">
+                {esPrimerIngreso
+                  ? 'Por seguridad, antes de ingresar al Portal del Entrenador debes crear tu propia contraseña personal.'
+                  : 'Ingresa tu nueva contraseña para completar la recuperación de tu cuenta.'}
+              </p>
+
+              {correoUsuario && (
+                <div className="mb-5 text-xs font-semibold text-gray-600 bg-gray-50 border border-gray-200 rounded-lg py-2 px-3">
+                  Cuenta: <span className="text-libalnna-dark">{correoUsuario}</span>
+                </div>
+              )}
+
+              <form onSubmit={guardarNuevaPassword} className="flex flex-col gap-4 text-left">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">
+                    Nueva Contraseña (mín. 6 caracteres)
+                  </label>
+                  <input
+                    type="password"
+                    value={nuevaPassword}
+                    onChange={(e) => setNuevaPassword(e.target.value)}
+                    minLength={6}
+                    className="w-full border border-gray-300 p-3 rounded-xl focus:outline-none focus:border-libalnna-blue focus:ring-2 focus:ring-libalnna-blue/15 bg-gray-50 focus:bg-white transition-all text-sm"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">
+                    Confirmar Nueva Contraseña
+                  </label>
+                  <input
+                    type="password"
+                    value={confirmarPassword}
+                    onChange={(e) => setConfirmarPassword(e.target.value)}
+                    minLength={6}
+                    className="w-full border border-gray-300 p-3 rounded-xl focus:outline-none focus:border-libalnna-blue focus:ring-2 focus:ring-libalnna-blue/15 bg-gray-50 focus:bg-white transition-all text-sm"
+                    required
+                  />
+                </div>
+
+                {error && (
+                  <p className="text-libalnna-red font-semibold text-sm bg-libalnna-red/10 border border-libalnna-red/20 p-3 rounded-xl text-center">
+                    {error}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={guardando}
+                  className="w-full bg-libalnna-green hover:bg-[#008f32] text-white font-bold py-3.5 rounded-xl transition-colors shadow-md mt-2 uppercase tracking-wide text-sm disabled:opacity-50 cursor-pointer"
+                >
+                  {guardando ? 'Guardando contraseña...' : 'Guardar y Continuar'}
+                </button>
+              </form>
+            </>
+          )}
+        </div>
+      </div>
+    </main>
+  );
+}

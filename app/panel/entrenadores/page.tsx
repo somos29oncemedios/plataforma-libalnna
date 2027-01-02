@@ -86,6 +86,14 @@ export default function PanelEntrenadoresPage() {
       if (!res.ok) {
         alert(`Error: ${data.error}`);
       } else {
+        if (nuevoEstado === 'aprobado' && data.cuentaCreadaAutomaticamente) {
+          const avisoCorreo = data.correoEnviadoEntrenador
+            ? 'Se envió un correo automático al entrenador con sus credenciales.'
+            : 'Nota: no se pudo enviar el correo automático; comparte estas credenciales directamente.';
+          alert(
+            `Entrenador aprobado y acceso creado automáticamente.\n\nUsuario: ${data.entrenador?.correo_electronico}\nContraseña inicial (Cédula): ${data.passwordInicial}\n\nAl iniciar sesión, el sistema le pedirá crear su propia contraseña.\n${avisoCorreo}`
+          );
+        }
         await cargarEntrenadores();
       }
     } finally {

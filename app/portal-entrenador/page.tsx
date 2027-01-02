@@ -75,6 +75,10 @@ export default function PortalEntrenadorPage() {
         router.replace('/login');
         return;
       }
+      if (session.user?.user_metadata?.debe_cambiar_password) {
+        router.replace('/cambiar-password');
+        return;
+      }
       setToken(session.access_token);
 
       const res = await fetch('/api/portal-entrenador', {

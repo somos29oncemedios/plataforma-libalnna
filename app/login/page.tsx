@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { supabase } from '../supabase';
 import { LibalnnaBrandBar, IconLock } from '@/components/BrandIcons';
 
@@ -25,7 +26,11 @@ export default function LoginAdmin() {
       setCargando(false);
     } else if (data.session) {
       document.cookie = "libalnna_admin=true; path=/; max-age=86400";
-      window.location.href = '/panel';
+      if (data.user?.user_metadata?.debe_cambiar_password) {
+        window.location.href = '/cambiar-password';
+      } else {
+        window.location.href = '/panel';
+      }
     }
   };
 
@@ -53,7 +58,15 @@ export default function LoginAdmin() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">Contraseña</label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-600">Contraseña</label>
+                <Link
+                  href="/recuperar-password"
+                  className="text-xs font-semibold text-libalnna-blue hover:underline"
+                >
+                  ¿Olvidaste tu contraseña?
+                </Link>
+              </div>
               <input 
                 type="password" 
                 value={password}
