@@ -18,7 +18,7 @@
   h1, h2, h3 {
     font-family: var(--font-display);
     font-synthesis-weight: none;
-    letter-spacing: 0.045em;
+    letter-spacing: 0.02em;
   }
 
   table {
@@ -33,5 +33,5 @@ h3.tracking-tight,
 h1.tracking-tighter,
 h2.tracking-tighter,
 h3.tracking-tighter {
-  letter-spacing: 0.04em;
+  letter-spacing: 0.015em;
 }
