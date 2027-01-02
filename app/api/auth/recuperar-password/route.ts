@@ -34,8 +34,9 @@ export async function POST(request: Request) {
 
     const originHeader =
       request.headers.get('origin') ||
-      (request.headers.get('host') ? `https://${request.headers.get('host')}` : 'https://29oncemedios.com');
-    const redirectTo = `${originHeader.replace(/\/$/, '')}/cambiar-password?modo=recuperacion`;
+      (request.headers.get('host') ? `https://${request.headers.get('host')}` : 'https://www.29oncemedios.com');
+    const baseUrl = originHeader.replace(/\/$/, '');
+    const redirectTo = `${baseUrl}/cambiar-password?modo=recuperacion`;
 
     const supabase = getAdminClient();
     const { data, error } = await supabase.auth.admin.generateLink({
@@ -59,9 +60,13 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!error && data?.properties?.action_link) {
+    const hashedToken = data?.properties?.hashed_token;
+    if (!error && (hashedToken || data?.properties?.action_link)) {
       const resend = new Resend(apiKey);
-      const actionLink = data.properties.action_link;
+      // Enlace directo a nuestra app con token_hash: nunca cae en localhost:3000 ni se invalida por escáneres de correo
+      const actionLink = hashedToken
+        ? `${baseUrl}/cambiar-password?token_hash=${encodeURIComponent(hashedToken)}&type=recovery`
+        : data.properties.action_link;
 
       const html = `
         <div style="font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 14px; overflow: hidden; background-color: #ffffff;">

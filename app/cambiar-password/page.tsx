@@ -23,10 +23,25 @@ export default function CambiarPasswordPage() {
 
     const inicializar = async () => {
       try {
-        // Si llega desde enlace PKCE (?code=...), intercambiamos el código por una sesión activa
         const params = new URLSearchParams(window.location.search);
+        const tokenHash = params.get('token_hash');
+        const tipo = params.get('type');
         const code = params.get('code');
-        if (code) {
+
+        // 1. Enlace directo con token_hash (inmune a Site URL / escáneres de correo)
+        if (tokenHash && tipo === 'recovery') {
+          const { error: otpErr } = await supabase.auth.verifyOtp({
+            token_hash: tokenHash,
+            type: 'recovery',
+          });
+          if (otpErr) {
+            console.error('Error verificando token_hash:', otpErr.message);
+          } else {
+            // Limpiamos el token de la barra de direcciones por seguridad
+            window.history.replaceState({}, '', '/cambiar-password?modo=recuperacion');
+          }
+        } else if (code) {
+          // 2. Fallback para enlaces PKCE (?code=...)
           await supabase.auth.exchangeCodeForSession(code);
         }
 
